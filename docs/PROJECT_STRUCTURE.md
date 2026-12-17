@@ -1,21 +1,20 @@
 # HnV 프로젝트 폴더 구조 검토안
 
-문서 상태: 사용자 검토 대기 · 2026-12-17
+문서 상태: 사용자 개발 시작 승인 · 이 구조를 기준으로 구현 진행 · 2026-12-17
 
 ## 1. 작업 위치와 시작 조건
 
 - 실제 코드·Git 작업 루트: `C:\hnvWeb`
 - GitHub 저장소: `kimtaehee829/lab_prac`
-- 이번 작업: 기능·API·역할 분담 문서 최신화와 폴더 구조 제안
-- 개발 시작 조건: 사용자가 이 구조와 최신 명세를 검토하고 승인한 뒤 시작
-- 현재 `C:\hnvWeb`에는 IDE 설정 폴더 `.idea/`가 확인되며, 앱 코드 작성이나 Git 저장소 초기화는 진행하지 않았다. 기존 파일은 보존하고 문서는 기존 검토용 프로젝트에서만 수정했다.
-- 승인 전에는 `C:\hnvWeb`에 앱 코드·설정·DB 파일을 생성하지 않고 GitHub 업로드도 하지 않는다.
+- 사용자가 와이어프레임 검토 후 역할을 분배해 개발 시작을 지시했다. 기존 보류 상태는 해제했다.
+- C:\hnvWeb에 Git·frontend/·backend/·docs/를 생성했고 기능 브랜치에서 구현한다. 기존 .idea/와 사용자 또는 외부 도구가 만든 lab_prac/는 보존한다.
+- 앱 코드·설정은 승인된 범위에서 작성하며 실제 업로드·배포 여부는 [구현 상태](IMPLEMENTATION_STATUS.md)에 별도로 기록한다.
 
 관련 문서: [기능 명세](FEATURE_SPEC.md), [API 설계](API_SPEC.md), [역할 분담](../AGENT_ROLES.md).
 
 ## 2. 제안하는 전체 구조
 
-아래는 앞으로 만들 구조이며, 현재 생성한 코드 파일이 아니다.
+아래는 구현 기준 구조다. 세부 파일은 개발에 필요한 만큼 생성하며 실제 완료 범위는 구현 상태 문서로 확인한다.
 
 ```text
 C:\hnvWeb\
@@ -28,7 +27,13 @@ C:\hnvWeb\
 │   ├── FEATURE_SPEC.md            # 화면·기능·완료 조건
 │   ├── API_SPEC.md                # REST API·인증·데이터 계약
 │   ├── PROJECT_STRUCTURE.md       # 이 구조 검토안
-│   └── IMAGE_CREDITS.md           # 초기 이미지·아이콘 출처
+│   ├── IMAGE_CREDITS.md           # 초기 이미지·아이콘 출처
+│   ├── FIGMA_HANDOFF.md           # Figma 링크·수정 안내
+│   ├── WIREFRAME_SPEC.md          # 화면 구성과 와이어프레임 범위
+│   ├── DEVELOPMENT_DECISIONS.md   # 승인 이후 계약·구현 결정
+│   ├── IMPLEMENTATION_STATUS.md   # 검증 결과·외부 연결 상태
+│   ├── DEPLOYMENT.md             # 로컬 실행·GitHub·Vercel 설정
+│   └── reviews/                  # 초기 리뷰·코드 리뷰·검증 보고
 ├── frontend/                     # React + TypeScript + Vite
 │   ├── package.json
 │   ├── package-lock.json
@@ -111,8 +116,8 @@ C:\hnvWeb\
 
 ## 4. 브랜치와 GitHub 반영
 
-1. 사용자 검토 승인 후 `C:\hnvWeb`에서 원격 저장소의 기존 내용과 기본 브랜치를 확인한다.
-2. 기존 원격 파일이 있으면 보존하며 이 구조에 맞게 통합한다. 현재 검토용 프로젝트의 `.git`이나 `.mcp.json`을 복사하지 않는다.
+1. 개발 시작 승인을 받아 C:\hnvWeb에서 원격을 조회했다. 최초 확인 시 원격은 커밋이 없는 상태였다.
+2. 기존 .idea/와 별도 lab_prac/는 보존한다. 문서 준비 공간의 .git·.claude·실제 .env는 복사하지 않는다. 사용자가 활용을 요청한 .mcp.json의 Context7 공개 연결 설정은 코드 루트에 반영했다.
 3. 검토된 문서를 `docs/api-spec` 브랜치에 반영하고, 공통 초기 구조는 `feat/project-setup`에서 작성한다.
 4. 초기 구조가 준비되면 `feat/backend`, `feat/public-site`, `feat/admin`, `assets/images`로 작업을 나눈다.
 5. Claude 리뷰 → `develop` 통합 검증 → `main` 배포 순서로 진행한다. 원격에 없는 브랜치는 기준 브랜치를 확인한 뒤 생성한다.
@@ -128,4 +133,4 @@ C:\hnvWeb\
 - 숨김 글은 관리자에서 ‘숨김’ 표시와 함께 유지하고, 삭제 글은 관리자 조회에서도 제외
 - 연구원별 홈페이지·LinkedIn·Google Scholar·공개 이메일을 입력한 항목만 아이콘으로 표시
 
-위 구조와 명세에 대한 사용자 검토가 끝날 때까지 코딩·프로젝트 생성·원격 업로드는 보류한다.
+사용자의 개발 시작 지시로 코딩·프로젝트 생성 보류는 해제했다. 원격 업로드는 GitHub 인증, 실제 MySQL 연결은 사용자 .env 입력, 운영 배포는 외부 서비스 설정이 준비되어야 검증할 수 있다. 기존 승인을 반복 요청하지 않는다.
