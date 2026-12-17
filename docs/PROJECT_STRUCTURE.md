@@ -1,0 +1,131 @@
+# HnV 프로젝트 폴더 구조 검토안
+
+문서 상태: 사용자 검토 대기 · 2026-12-17
+
+## 1. 작업 위치와 시작 조건
+
+- 실제 코드·Git 작업 루트: `C:\hnvWeb`
+- GitHub 저장소: `kimtaehee829/lab_prac`
+- 이번 작업: 기능·API·역할 분담 문서 최신화와 폴더 구조 제안
+- 개발 시작 조건: 사용자가 이 구조와 최신 명세를 검토하고 승인한 뒤 시작
+- 현재 `C:\hnvWeb`에는 IDE 설정 폴더 `.idea/`가 확인되며, 앱 코드 작성이나 Git 저장소 초기화는 진행하지 않았다. 기존 파일은 보존하고 문서는 기존 검토용 프로젝트에서만 수정했다.
+- 승인 전에는 `C:\hnvWeb`에 앱 코드·설정·DB 파일을 생성하지 않고 GitHub 업로드도 하지 않는다.
+
+관련 문서: [기능 명세](FEATURE_SPEC.md), [API 설계](API_SPEC.md), [역할 분담](../AGENT_ROLES.md).
+
+## 2. 제안하는 전체 구조
+
+아래는 앞으로 만들 구조이며, 현재 생성한 코드 파일이 아니다.
+
+```text
+C:\hnvWeb\
+├── README.md                      # 로컬 실행·관리자 초기 설정·배포 안내
+├── AGENT_ROLES.md                 # Codex·Claude·Gemini 담당 범위
+├── .gitignore                    # 비밀값·빌드 결과·로컬 DB 제외
+├── .env.example                  # 로컬 MySQL 등 변수 이름·작성 안내
+├── compose.yaml                  # 로컬 개발용 MySQL
+├── docs/
+│   ├── FEATURE_SPEC.md            # 화면·기능·완료 조건
+│   ├── API_SPEC.md                # REST API·인증·데이터 계약
+│   ├── PROJECT_STRUCTURE.md       # 이 구조 검토안
+│   └── IMAGE_CREDITS.md           # 초기 이미지·아이콘 출처
+├── frontend/                     # React + TypeScript + Vite
+│   ├── package.json
+│   ├── package-lock.json
+│   ├── index.html
+│   ├── vite.config.ts
+│   ├── tsconfig.json
+│   ├── vercel.json                # SPA 경로와 /api 프록시 설정
+│   ├── .env.example              # 공개 가능한 프론트 변수 안내
+│   ├── public/
+│   │   └── images/               # Gemini가 준비한 초기 이미지
+│   └── src/
+│       ├── main.tsx
+│       ├── app/                  # 앱 시작·라우터·관리자 접근 가드
+│       ├── pages/
+│       │   ├── public/           # 메인·뉴스·People·연구 테마
+│       │   └── admin/            # 로그인·비밀번호 변경·각 관리 화면
+│       ├── features/
+│       │   ├── auth/             # ID 로그인·필수 비밀번호 변경·세션
+│       │   ├── news/             # 뉴스 폼·공개 상태·월별 필터
+│       │   ├── members/          # HnV 프로필·역할·소셜 링크 아이콘
+│       │   ├── themes/           # 연구 테마
+│       │   ├── site/             # 메인 콘텐츠 편집·추천 항목
+│       │   └── media/            # 이미지 업로드·선택
+│       ├── components/           # 메뉴·버튼·입력·배지·아이콘 등 공통 UI
+│       ├── lib/                  # API 클라이언트·CSRF·오류 처리
+│       └── styles/               # 색상·레이아웃·테두리·반응형
+└── backend/                      # Spring Boot, Gradle
+    ├── build.gradle
+    ├── settings.gradle
+    ├── gradlew
+    ├── gradlew.bat
+    ├── gradle/wrapper/
+    ├── Dockerfile                # API 서버 배포용
+    ├── .env.example              # DB·스토리지 등 비밀 변수 이름 안내
+    └── src/
+        ├── main/
+        │   ├── java/kr/ac/syu/hnv/
+        │   │   ├── HnvApplication.java
+        │   │   ├── auth/         # 관리자 ID·세션·필수 비밀번호 변경·초기화 명령
+        │   │   ├── news/
+        │   │   ├── member/
+        │   │   ├── organization/ # HnV 역할별 조회만; 팀 엔티티·CRUD 없음
+        │   │   ├── theme/
+        │   │   ├── site/
+        │   │   ├── media/
+        │   │   ├── config/       # Security·세션·스토리지 설정
+        │   │   └── common/       # 오류 응답·검증·공통 시간 필드
+        │   └── resources/
+        │       ├── application.yml
+        │       ├── application-local.yml
+        │       └── db/migration/ # Flyway 스키마 변경
+        └── test/java/kr/ac/syu/hnv/
+            ├── auth/             # 최초 비밀번호 변경·인증·권한 검증
+            ├── news/             # 공개·숨김·삭제·월별 조회 검증
+            ├── member/           # 프로필·링크·허용 역할 검증
+            ├── organization/     # HnV 단일 소속 조회 검증
+            ├── theme/
+            ├── site/             # 메인 설정과 제외 항목 검증
+            └── media/            # 업로드·사용 중 삭제 방지 검증
+```
+
+필요한 파일만 개발 단계에 맞춰 생성한다. Java 패키지 경로 `kr.ac.syu.hnv`도 제안값이며 학교가 지정한 패키지명이 아니다. 테스트는 인증·데이터 공개·저장처럼 동작 확인이 필요한 부분을 중심으로 작성한다.
+
+## 3. 이렇게 나누는 이유
+
+| 위치 | 역할 | 주 담당 |
+| --- | --- | --- |
+| `frontend/` | 방문자·관리자 웹 화면, Vercel 프로젝트 루트 | Codex |
+| `backend/` | Spring API·권한·MySQL·이미지 저장 연동 | Codex |
+| `frontend/public/images/` | 처음 사용할 정적 이미지 | Gemini |
+| `docs/IMAGE_CREDITS.md` | 이미지·아이콘 출처·사용 조건 | Gemini |
+| `docs/` | 명세·설계·운영 설명 | Codex, Claude 검토 |
+
+- 프론트 공개·관리 화면은 같은 앱에 두되 페이지 경로와 기능 폴더로 구분한다.
+- 백엔드는 기능별로 `controller`, `service`, `repository`, `dto`, `entity`를 필요한 만큼 둔다. 조회만 하는 `organization`에는 전용 엔티티·Repository를 만들지 않는다.
+- 구성원은 모두 HnV 소속이므로 `team/`, 팀 테이블, 팀 관리 화면은 만들지 않는다.
+- 프로필 아이콘은 서비스별 공통 컴포넌트로 관리하며 외부 URL은 MySQL의 연구원 데이터에 저장한다.
+- 관리자 업로드 이미지는 외부 저장소에 보관한다. 서버 로컬 폴더나 Git 저장소에 계속 추가하지 않는다.
+- 실제 DB 데이터·비밀번호·스토리지 키·`.env`·빌드 결과는 커밋하지 않는다.
+
+## 4. 브랜치와 GitHub 반영
+
+1. 사용자 검토 승인 후 `C:\hnvWeb`에서 원격 저장소의 기존 내용과 기본 브랜치를 확인한다.
+2. 기존 원격 파일이 있으면 보존하며 이 구조에 맞게 통합한다. 현재 검토용 프로젝트의 `.git`이나 `.mcp.json`을 복사하지 않는다.
+3. 검토된 문서를 `docs/api-spec` 브랜치에 반영하고, 공통 초기 구조는 `feat/project-setup`에서 작성한다.
+4. 초기 구조가 준비되면 `feat/backend`, `feat/public-site`, `feat/admin`, `assets/images`로 작업을 나눈다.
+5. Claude 리뷰 → `develop` 통합 검증 → `main` 배포 순서로 진행한다. 원격에 없는 브랜치는 기준 브랜치를 확인한 뒤 생성한다.
+6. GitHub에는 `kimtaehee829/lab_prac`의 해당 작업 브랜치로 업로드한다. `main`에 직접 개발 내용을 덮어쓰지 않는다.
+
+## 5. 이번 검토 항목
+
+- 코드 루트를 `C:\hnvWeb`으로 하고, 하나의 저장소 안에 `frontend/`와 `backend/`를 두는 구조
+- 프론트는 Vercel, Spring·MySQL·이미지는 별도 서비스 연결을 기본으로 하는 구조
+- 초기 관리자 ID 제안값 `admin`, 초기 비밀번호 확정값 `0000`, 최초 로그인 직후 변경 필수
+- 메인에서 연구원 미리보기·연락처·주소 제거
+- 구성원 단일 HnV 소속, 팀·인턴·직원 기능 제거
+- 숨김 글은 관리자에서 ‘숨김’ 표시와 함께 유지하고, 삭제 글은 관리자 조회에서도 제외
+- 연구원별 홈페이지·LinkedIn·Google Scholar·공개 이메일을 입력한 항목만 아이콘으로 표시
+
+위 구조와 명세에 대한 사용자 검토가 끝날 때까지 코딩·프로젝트 생성·원격 업로드는 보류한다.
