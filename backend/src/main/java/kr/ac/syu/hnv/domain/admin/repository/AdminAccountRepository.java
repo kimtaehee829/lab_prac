@@ -1,6 +1,6 @@
-package kr.ac.syu.hnv.domain.auth.repository;
+package kr.ac.syu.hnv.domain.admin.repository;
 
-import kr.ac.syu.hnv.domain.auth.entity.AdminAccount;
+import kr.ac.syu.hnv.domain.admin.entity.AdminAccount;
 
 import org.springframework.data.jpa.repository.JpaRepository;
 

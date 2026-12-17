@@ -1,4 +1,4 @@
-package kr.ac.syu.hnv.domain.auth.dto;
+package kr.ac.syu.hnv.domain.admin.dto;
 
 import jakarta.validation.constraints.NotEmpty;
 import jakarta.validation.constraints.NotNull;

@@ -1,6 +1,6 @@
 package kr.ac.syu.hnv.domain.news.service;
 
-import kr.ac.syu.hnv.domain.auth.service.AuthService;
+import kr.ac.syu.hnv.domain.admin.service.AdminAccountService;
 import kr.ac.syu.hnv.domain.media.entity.Media;
 import kr.ac.syu.hnv.domain.member.entity.Member;
 import kr.ac.syu.hnv.domain.news.dto.AdminNewsDetailResponse;
@@ -40,7 +40,7 @@ import java.util.stream.Stream;
 public class NewsService {
 
     private final NewsRepository newsRepository;
-    private final AuthService authService;
+    private final AdminAccountService adminAccountService;
     private final ContentFinder contentFinder;
     private final IssueMonthValidator issueMonthValidator;
     private final Clock clock;
@@ -92,21 +92,21 @@ public class NewsService {
         issueMonthValidator.validate(request.issueMonth());
         NewsReferences references = findReferences(request);
         return finish(newsRepository.save(
-                News.create(request, references, authService.requireCurrent(principal), clock.instant())));
+                News.create(request, references, adminAccountService.requireCurrent(principal), clock.instant())));
     }
 
     public AdminNewsDetailResponse update(String id, NewsRequest request, AdminPrincipal principal) {
         News news = contentFinder.findForUpdate(News.class, id);
         news.requireVersion(request.version());
         issueMonthValidator.validate(request.issueMonth());
-        news.update(request, findReferences(request), authService.requireCurrent(principal));
+        news.update(request, findReferences(request), adminAccountService.requireCurrent(principal));
         return finish(news);
     }
 
     public AdminNewsDetailResponse changeStatus(String id, NewsStatusRequest request, AdminPrincipal principal) {
         News news = contentFinder.findForUpdate(News.class, id);
         news.requireVersion(request.version());
-        news.changeStatus(request.status(), authService.requireCurrent(principal), clock.instant());
+        news.changeStatus(request.status(), adminAccountService.requireCurrent(principal), clock.instant());
         return finish(news);
     }
 

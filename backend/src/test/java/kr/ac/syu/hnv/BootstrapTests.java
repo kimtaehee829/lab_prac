@@ -1,6 +1,7 @@
 package kr.ac.syu.hnv;
 
 import static org.assertj.core.api.Assertions.*;
+import kr.ac.syu.hnv.domain.admin.service.AdminAccountService;
 import kr.ac.syu.hnv.domain.auth.service.AuthService;
 import org.junit.jupiter.api.Test;
 import org.springframework.boot.WebApplicationType;
@@ -18,7 +19,7 @@ class BootstrapTests {
             var sql=bootstrap.getBean(JdbcTemplate.class); var service=bootstrap.getBean(AuthService.class);
             assertThat(sql.queryForObject("SELECT COUNT(*) FROM admin_account",Long.class)).isEqualTo(1);
             assertThat(sql.queryForObject("SELECT requires_password_change FROM admin_account",Boolean.class)).isTrue();
-            assertThat(service.bootstrap()).isFalse();
+            assertThat(bootstrap.getBean(AdminAccountService.class).bootstrap()).isFalse();
             assertThat(service.authenticate("admin","0000","127.0.0.1").error()).isNull();
         }
     }

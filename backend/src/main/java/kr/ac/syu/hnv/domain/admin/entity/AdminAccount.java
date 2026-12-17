@@ -1,4 +1,4 @@
-package kr.ac.syu.hnv.domain.auth.entity;
+package kr.ac.syu.hnv.domain.admin.entity;
 
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;

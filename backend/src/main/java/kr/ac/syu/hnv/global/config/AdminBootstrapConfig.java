@@ -1,6 +1,6 @@
 package kr.ac.syu.hnv.global.config;
 
-import kr.ac.syu.hnv.domain.auth.service.AuthService;
+import kr.ac.syu.hnv.domain.admin.service.AdminAccountService;
 
 import org.springframework.boot.ApplicationRunner;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
@@ -13,9 +13,9 @@ public class AdminBootstrapConfig {
 
     @Bean
     @ConditionalOnProperty(name = "hnv.bootstrap-admin", havingValue = "true")
-    public ApplicationRunner adminBootstrapRunner(AuthService authService) {
+    public ApplicationRunner adminBootstrapRunner(AdminAccountService adminAccountService) {
         return args -> {
-            boolean created = authService.bootstrap();
+            boolean created = adminAccountService.bootstrap();
             System.out.println(created
                     ? "Initial administrator created; password change is required before publication."
                     : "Administrator already exists; no credentials were changed.");

@@ -1,7 +1,7 @@
 package kr.ac.syu.hnv.global.security;
 
-import kr.ac.syu.hnv.domain.auth.entity.AdminAccount;
-import kr.ac.syu.hnv.domain.auth.service.AuthService;
+import kr.ac.syu.hnv.domain.admin.entity.AdminAccount;
+import kr.ac.syu.hnv.domain.admin.service.AdminAccountService;
 import kr.ac.syu.hnv.global.exception.ErrorCode;
 import kr.ac.syu.hnv.global.exception.ProblemWriter;
 
@@ -27,7 +27,7 @@ public class CredentialGuardFilter extends OncePerRequestFilter {
     private static final Set<String> PROTECTED_PATHS =
             Set.of("/api/v1/admin", "/api/v1/auth/me", "/api/v1/auth/password", "/api/v1/auth/logout");
 
-    private final AuthService authService;
+    private final AdminAccountService adminAccountService;
 
     public static boolean isAuthenticated(Authentication authentication) {
         return authentication != null && authentication.isAuthenticated()
@@ -56,7 +56,7 @@ public class CredentialGuardFilter extends OncePerRequestFilter {
 
     private ErrorCode check(HttpServletRequest request, Authentication authentication) {
         AdminAccount account = authentication.getPrincipal() instanceof AdminPrincipal principal
-                ? authService.findCurrent(principal).orElse(null)
+                ? adminAccountService.findCurrent(principal).orElse(null)
                 : null;
         if (account == null) {
             SecurityContextHolder.clearContext();

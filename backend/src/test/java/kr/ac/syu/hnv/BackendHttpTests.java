@@ -9,6 +9,7 @@ import java.nio.charset.StandardCharsets;
 import java.time.*;
 import java.util.*;
 import javax.imageio.ImageIO;
+import kr.ac.syu.hnv.domain.admin.service.AdminAccountService;
 import kr.ac.syu.hnv.domain.auth.service.*;
 import kr.ac.syu.hnv.domain.media.entity.Media;
 import kr.ac.syu.hnv.domain.media.service.*;
@@ -32,6 +33,7 @@ class BackendHttpTests {
     @LocalServerPort int port;
     @Autowired JdbcTemplate sql;
     @Autowired AuthService auth;
+    @Autowired AdminAccountService accounts;
     @Autowired LoginAttemptService attempts;
     @Autowired ObjectMapper mapper;
     @Autowired StorageCleanupService jobs;
@@ -47,7 +49,7 @@ class BackendHttpTests {
         sql.update("UPDATE site_settings SET hero_image_id=NULL,version=0");
         for(String table:List.of("news","research_theme","member","media","admin_account","storage_task")) sql.update("DELETE FROM "+table);
         sql.update("DELETE FROM login_attempt WHERE bucket_key<>'mutex'");
-        assertThat(auth.bootstrap()).isTrue();
+        assertThat(accounts.bootstrap()).isTrue();
     }
     class Browser {
         final CookieManager cookies=new CookieManager(null,CookiePolicy.ACCEPT_ALL);
@@ -160,7 +162,7 @@ class BackendHttpTests {
         assertThat(one.login(PASSWORD).statusCode()).isEqualTo(200);
         assertThat(one.json(one.send("GET","/auth/me",null,false)).get("requiresPasswordChange").asBoolean()).isFalse();
         assertThat(one.send("GET","/admin/dashboard",null,false).statusCode()).isEqualTo(200);
-        assertThat(auth.bootstrap()).isFalse(); assertThat(new Browser().login(PASSWORD).statusCode()).isEqualTo(200);
+        assertThat(accounts.bootstrap()).isFalse(); assertThat(new Browser().login(PASSWORD).statusCode()).isEqualTo(200);
     }
     @Test void passwordPolicyAndGenericFailuresAndDatabaseRateLimit() throws Exception {
         Browser b=new Browser(); assertThat(b.login("0000").statusCode()).isEqualTo(200);

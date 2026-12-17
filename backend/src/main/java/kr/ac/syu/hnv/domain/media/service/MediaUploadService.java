@@ -1,6 +1,6 @@
 package kr.ac.syu.hnv.domain.media.service;
 
-import kr.ac.syu.hnv.domain.auth.service.AuthService;
+import kr.ac.syu.hnv.domain.admin.service.AdminAccountService;
 import kr.ac.syu.hnv.domain.media.dto.AdminMediaResponse;
 import kr.ac.syu.hnv.domain.media.entity.Media;
 import kr.ac.syu.hnv.domain.media.storage.ImageStorage;
@@ -22,7 +22,7 @@ public class MediaUploadService {
     private final ImageStorage imageStorage;
     private final StorageCleanupService storageCleanupService;
     private final MediaService mediaService;
-    private final AuthService authService;
+    private final AdminAccountService adminAccountService;
     private final Clock clock;
 
     public AdminMediaResponse upload(MultipartFile file, String altText, String sourceCredit, AdminPrincipal principal) {
@@ -39,7 +39,7 @@ public class MediaUploadService {
                 .height(image.height())
                 .altText(altText)
                 .sourceCredit(sourceCredit)
-                .uploadedBy(authService.requireCurrent(principal))
+                .uploadedBy(adminAccountService.requireCurrent(principal))
                 .now(clock.instant())
                 .build();
         return mediaService.completeUpload(taskId, media);

@@ -73,7 +73,8 @@ C:\hnvWeb\
         │   ├── java/kr/ac/syu/hnv/
         │   │   ├── HnVApplication.java
         │   │   ├── domain/       # 기능별 폴더, 안에 controller·dto·entity·repository·service
-        │   │   │   ├── auth/     # 관리자 로그인·비밀번호 변경·로그인 시도 제한
+        │   │   │   ├── admin/    # 관리자 계정 조회·비밀번호 변경·최초 생성
+        │   │   │   ├── auth/     # 로그인·로그아웃·CSRF·로그인 시도 제한
         │   │   │   ├── news/
         │   │   │   ├── member/
         │   │   │   ├── theme/

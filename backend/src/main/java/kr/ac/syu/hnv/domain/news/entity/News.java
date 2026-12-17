@@ -1,6 +1,6 @@
 package kr.ac.syu.hnv.domain.news.entity;
 
-import kr.ac.syu.hnv.domain.auth.entity.AdminAccount;
+import kr.ac.syu.hnv.domain.admin.entity.AdminAccount;
 import kr.ac.syu.hnv.domain.media.entity.Media;
 import kr.ac.syu.hnv.domain.member.entity.Member;
 import kr.ac.syu.hnv.domain.news.dto.NewsRequest;

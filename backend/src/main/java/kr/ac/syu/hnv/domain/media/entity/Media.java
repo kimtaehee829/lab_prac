@@ -1,6 +1,6 @@
 package kr.ac.syu.hnv.domain.media.entity;
 
-import kr.ac.syu.hnv.domain.auth.entity.AdminAccount;
+import kr.ac.syu.hnv.domain.admin.entity.AdminAccount;
 import kr.ac.syu.hnv.global.common.BaseEntity;
 import kr.ac.syu.hnv.global.common.Texts;
 

@@ -1,6 +1,6 @@
 package kr.ac.syu.hnv.global.config;
 
-import kr.ac.syu.hnv.domain.auth.service.AuthService;
+import kr.ac.syu.hnv.domain.admin.service.AdminAccountService;
 import kr.ac.syu.hnv.global.exception.ErrorCode;
 import kr.ac.syu.hnv.global.exception.ProblemWriter;
 import kr.ac.syu.hnv.global.security.CredentialGuardFilter;
@@ -65,7 +65,7 @@ public class SecurityConfig {
 
     @Bean
     @ConditionalOnWebApplication(type = ConditionalOnWebApplication.Type.SERVLET)
-    public SecurityFilterChain securityFilterChain(HttpSecurity http, AuthService authService,
+    public SecurityFilterChain securityFilterChain(HttpSecurity http, AdminAccountService adminAccountService,
                                                    HttpSessionSecurityContextRepository securityContextRepository,
                                                    HttpSessionCsrfTokenRepository csrfTokenRepository) throws Exception {
         CsrfTokenRequestAttributeHandler csrfHandler = new CsrfTokenRequestAttributeHandler();
@@ -93,7 +93,7 @@ public class SecurityConfig {
                 .httpBasic(basic -> basic.disable())
                 .formLogin(form -> form.disable())
                 .logout(logout -> logout.disable())
-                .addFilterBefore(new CredentialGuardFilter(authService), CsrfFilter.class);
+                .addFilterBefore(new CredentialGuardFilter(adminAccountService), CsrfFilter.class);
         return http.build();
     }
 
