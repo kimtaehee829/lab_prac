@@ -1,6 +1,7 @@
+import { deploymentEnv, routes } from '@vercel/config/v1';
 // Each Vercel environment must explicitly select its API server.
 const variable = process.env.VERCEL_ENV === 'preview' ? 'PREVIEW_BACKEND_URL' : 'BACKEND_URL';
-const value = process.env[variable];
+const value = process.env.VERCEL_ENV === 'preview' ? process.env.PREVIEW_BACKEND_URL : process.env.BACKEND_URL;
 if (!value) throw new Error(`Set ${variable} to this environment's HTTPS Spring server origin before deploying.`);
 const backend = new URL(value);
 if (backend.protocol !== 'https:' || backend.username || backend.password || backend.pathname !== '/' || backend.search || backend.hash) {
@@ -11,7 +12,7 @@ export const config = {
   buildCommand: 'npm run build',
   outputDirectory: 'dist',
   rewrites: [
-    { source: '/api/:path*', destination: `${backend.origin}/api/:path*` },
+    routes.rewrite('/api/:path*', `${deploymentEnv(variable)}/api/:path*`),
     { source: '/(.*)', destination: '/index.html' },
   ],
   headers: [
