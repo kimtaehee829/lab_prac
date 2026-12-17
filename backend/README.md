@@ -2,6 +2,10 @@
 
 Java 21, Spring Boot 4.2.0, Gradle 9.4.1, MySQL, Flyway, Spring Security and Spring Session JDBC. The Gradle wrapper is included. Gradle 9.4.1 is compatible with Boot 4.2 and replaces the scaffold's 9.9.4 after distribution downloads timed out on this machine.
 
+## Code layout
+
+Code is grouped by feature under `domain/{feature}/{controller,dto,entity,repository,service}`; shared code is in `global/{common,config,exception,security}`. Controllers only translate HTTP, services own transactions, and entities own their state rules. Public and admin responses are separate DTOs: anything added to an `Admin*Response` stays private. Row locks go through `EntityLocker`/`ContentFinder`; lock the edited row first, then linked rows, as the service comments describe. Lombok generates getters and constructors, so IDEs need annotation processing enabled.
+
 ## Local MySQL
 
 Use an existing MySQL 8 installation and a database/account supplied by its owner. No database credentials are guessed or reset by this application. Create an empty `hnv` database with `utf8mb4` encoding and grant its application account schema migration and CRUD permissions. Flyway creates the tables and an explicitly labelled English example site introduction. It creates no account and no news, members or research themes.

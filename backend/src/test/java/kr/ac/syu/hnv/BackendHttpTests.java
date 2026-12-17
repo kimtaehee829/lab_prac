@@ -9,6 +9,13 @@ import java.nio.charset.StandardCharsets;
 import java.time.*;
 import java.util.*;
 import javax.imageio.ImageIO;
+import kr.ac.syu.hnv.domain.auth.service.*;
+import kr.ac.syu.hnv.domain.media.entity.Media;
+import kr.ac.syu.hnv.domain.media.service.*;
+import kr.ac.syu.hnv.domain.media.storage.ImageStorage;
+import kr.ac.syu.hnv.domain.news.entity.News;
+import kr.ac.syu.hnv.global.common.EntityLocker;
+import kr.ac.syu.hnv.global.exception.*;
 import org.junit.jupiter.api.*;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -25,12 +32,13 @@ class BackendHttpTests {
     @LocalServerPort int port;
     @Autowired JdbcTemplate sql;
     @Autowired AuthService auth;
+    @Autowired LoginAttemptService attempts;
     @Autowired ObjectMapper mapper;
-    @Autowired StorageJobs jobs;
-    @Autowired StorageClaims claims;
+    @Autowired StorageCleanupService jobs;
+    @Autowired StorageClaimService claims;
     @Autowired MediaService media;
-    @MockitoSpyBean Store db;
-    @MockitoSpyBean Storage storage;
+    @MockitoSpyBean EntityLocker locker;
+    @MockitoSpyBean ImageStorage storage;
     @Autowired ImageProcessor imageProcessor;
     static final String PASSWORD="Tests-only-password9";
 
@@ -86,18 +94,30 @@ class BackendHttpTests {
             return client.send(request,HttpResponse.BodyHandlers.ofString());
         }
     }
+    static Map<String,Object> map(Object... pairs) {
+        var m=new LinkedHashMap<String,Object>();
+        for(int i=0;i<pairs.length;i+=2) m.put((String)pairs[i],pairs[i+1]);
+        return m;
+    }
+    int loginStatus(String loginId,String password,String ip) {
+        var result=auth.authenticate(loginId,password,ip);
+        return result.isFailure()?result.error().getStatus():200;
+    }
+    Media uploaded(String key) {
+        return Media.builder().storageKey(key).url(storage.url(key)).contentType("image/png").width(3).height(2).sizeBytes(10).now(Instant.now()).build();
+    }
     Map<String,Object> member(boolean visible) {
-        return ContentService.map("nameKo","예시 연구원","nameEn","Example Researcher","role","MS","membershipStatus","CURRENT","bio","Example biography.",
+        return map("nameKo","예시 연구원","nameEn","Example Researcher","role","MS","membershipStatus","CURRENT","bio","Example biography.",
             "researchKeywords",List.of("vision"),"photoId",null,"email","private@example.org","showEmail",false,
             "websiteUrl","https://example.org","linkedinUrl","https://www.linkedin.com/in/example","googleScholarUrl","https://scholar.google.com/citations?user=example",
             "sortOrder",0,"isVisible",visible);
     }
     Map<String,Object> news(String month) {
-        return ContentService.map("title","Example news","summary","Example summary.","issueMonth",month,"category","RESEARCH","bodyMarkdown","Example body.",
+        return map("title","Example news","summary","Example summary.","issueMonth",month,"category","RESEARCH","bodyMarkdown","Example body.",
             "coverImageId",null,"bodyImageIds",List.of(),"memberIds",List.of(),"themeIds",List.of());
     }
     Map<String,Object> theme(boolean visible) {
-        return ContentService.map("title","Example research","summary","Example summary.","descriptionMarkdown","Example research description.","imageId",null,
+        return map("title","Example research","summary","Example summary.","descriptionMarkdown","Example research description.","imageId",null,
             "memberIds",List.of(),"sortOrder",0,"isVisible",visible);
     }
     String id(JsonNode node) { assertThat(node.get("id").isString()).isTrue(); return node.get("id").asString(); }
@@ -221,7 +241,7 @@ class BackendHttpTests {
         assertThat(b.send("GET","/public/news?month=2026-01&year=2026",null,false).statusCode()).isEqualTo(400);
         assertThat(b.send("GET","/public/news?size=51",null,false).statusCode()).isEqualTo(400);
         var future=news("9999-01"); assertThat(b.send("POST","/admin/news",future,true).statusCode()).isEqualTo(400);
-        var site=ContentService.map("labName","Example HnV Lab","affiliation","Example university","headline","Example headline","introduction","Example introduction.","heroImageId",null,"heroImageAlt","","featuredThemeIds",List.of(),"featuredNewsIds",List.of(id(newest)),"version",0);
+        var site=map("labName","Example HnV Lab","affiliation","Example university","headline","Example headline","introduction","Example introduction.","heroImageId",null,"heroImageAlt","","featuredThemeIds",List.of(),"featuredNewsIds",List.of(id(newest)),"version",0);
         var saved=b.send("PUT","/admin/site-settings",site,true); assertThat(saved.statusCode()).isEqualTo(200); assertThat(b.json(saved).get("version").asLong()).isGreaterThan(0);
         assertThat(b.json(b.send("GET","/public/home",null,false)).get("site").get("headline").asString()).isEqualTo("Example headline");
         assertThat(b.send("PUT","/admin/site-settings",site,true).statusCode()).isEqualTo(409);
@@ -245,7 +265,7 @@ class BackendHttpTests {
         input.put("bodyImageIds",List.of()); version(input,n); assertThat(b.send("PUT","/admin/news/"+id(n),input,true).statusCode()).isEqualTo(200);
         assertThat(b.send("DELETE","/admin/media/"+id+"?version=0",null,true).statusCode()).isEqualTo(204);
         assertThat(sql.queryForObject("SELECT COUNT(*) FROM storage_task",Long.class)).isEqualTo(1);
-        jobs.retry(); assertThat(sql.queryForObject("SELECT COUNT(*) FROM storage_task",Long.class)).isZero();
+        jobs.cleanUp(); assertThat(sql.queryForObject("SELECT COUNT(*) FROM storage_task",Long.class)).isZero();
         assertThat(b.send("GET","/admin/media/"+id,null,false).statusCode()).isEqualTo(404);
         assertThat(b.client.send(HttpRequest.newBuilder(URI.create("http://localhost:"+port+"/media/"+key)).GET().build(),HttpResponse.BodyHandlers.discarding()).statusCode()).isEqualTo(404);
     }
@@ -283,7 +303,7 @@ class BackendHttpTests {
         assertThat(b.send("DELETE","/admin/members/"+id(p)+"?version="+p.get("version").asLong(),null,true).statusCode()).isEqualTo(204);
         assertThat(b.send("DELETE","/admin/themes/"+id(t)+"?version="+t.get("version").asLong(),null,true).statusCode()).isEqualTo(204);
         var site=b.json(b.send("GET","/admin/site-settings",null,false));
-        var input=ContentService.map("labName",site.get("labName").asString(),"affiliation",site.get("affiliation").asString(),"headline",site.get("headline").asString(),
+        var input=map("labName",site.get("labName").asString(),"affiliation",site.get("affiliation").asString(),"headline",site.get("headline").asString(),
             "introduction",site.get("introduction").asString(),"heroImageId",image,"heroImageAlt","","featuredThemeIds",List.of(),"featuredNewsIds",List.of(),"version",site.get("version").asLong());
         assertThat(b.send("PUT","/admin/site-settings",input,true).statusCode()).isEqualTo(200);
         assertThat(b.send("DELETE","/admin/media/"+image+"?version=0",null,true).statusCode()).isEqualTo(409);
@@ -315,12 +335,12 @@ class BackendHttpTests {
     @Test void durableOrphanCleanupRetriesAnActualStorageFailure() throws Exception {
         String key=UUID.randomUUID()+".png"; long task=jobs.prepareUpload(key); storage.put(key,png(),"image/png");
         sql.update("UPDATE storage_task SET next_attempt=? WHERE id=?",java.sql.Timestamp.from(Instant.now().minusSeconds(1)),task);
-        org.mockito.Mockito.doThrow(new ApiProblem(503,"STORAGE_UNAVAILABLE","Simulated storage outage")).doCallRealMethod().when(storage).delete(key);
-        jobs.retry();
+        org.mockito.Mockito.doThrow(new CustomException(ErrorCode.STORAGE_UNAVAILABLE,"Simulated storage outage")).doCallRealMethod().when(storage).delete(key);
+        jobs.cleanUp();
         assertThat(sql.queryForObject("SELECT attempts FROM storage_task WHERE id=?",Integer.class,task)).isEqualTo(1);
         assertThat(sql.queryForObject("SELECT next_attempt FROM storage_task WHERE id=?",java.sql.Timestamp.class,task).toInstant()).isAfter(Instant.now());
         sql.update("UPDATE storage_task SET next_attempt=? WHERE id=?",java.sql.Timestamp.from(Instant.now().minusSeconds(1)),task);
-        jobs.retry(); assertThat(sql.queryForObject("SELECT COUNT(*) FROM storage_task WHERE id=?",Long.class,task)).isZero();
+        jobs.cleanUp(); assertThat(sql.queryForObject("SELECT COUNT(*) FROM storage_task WHERE id=?",Long.class,task)).isZero();
         assertThat(sql.queryForObject("SELECT COUNT(*) FROM media",Long.class)).isZero();
     }
     @Test void blankReplacementPreservesCredentialsAndEveryExistingSession() throws Exception {
@@ -348,14 +368,14 @@ class BackendHttpTests {
         assertThat(b.login("0000").statusCode()).isEqualTo(200);
     }
     @Test void blockedAddressesStopCreatingBucketsAndExpiredRowsAreCollected() {
-        for(int i=0;i<50;i++) assertThat(auth.authenticate("unknown_"+i,"wrong","203.0.113.5").status()).isEqualTo(i<30?401:429);
+        for(int i=0;i<50;i++) assertThat(loginStatus("unknown_"+i,"wrong","203.0.113.5")).isEqualTo(i<30?401:429);
         long count=sql.queryForObject("SELECT COUNT(*) FROM login_attempt",Long.class);
         assertThat(count).isEqualTo(32);
-        for(int i=50;i<100;i++) assertThat(auth.authenticate("unknown_"+i,"wrong","203.0.113.5").status()).isEqualTo(429);
+        for(int i=50;i<100;i++) assertThat(loginStatus("unknown_"+i,"wrong","203.0.113.5")).isEqualTo(429);
         assertThat(sql.queryForObject("SELECT COUNT(*) FROM login_attempt",Long.class)).isEqualTo(count);
         sql.update("UPDATE login_attempt SET window_start=?,blocked_until=NULL WHERE bucket_key<>'mutex'",java.sql.Timestamp.from(Instant.now().minusSeconds(1900)));
         sql.update("INSERT INTO login_attempt(bucket_key,window_start,failures,blocked_until) VALUES ('blocked-old',?,5,?)",java.sql.Timestamp.from(Instant.now().minusSeconds(1900)),java.sql.Timestamp.from(Instant.now().plusSeconds(900)));
-        assertThat(auth.expireBuckets()).isEqualTo(31);
+        assertThat(attempts.deleteExpired()).isEqualTo(31);
         assertThat(sql.queryForList("SELECT bucket_key FROM login_attempt",String.class)).containsExactlyInAnyOrder("mutex","blocked-old");
     }
     void seedBuckets(int count,boolean blocked) {
@@ -365,17 +385,17 @@ class BackendHttpTests {
     }
     @Test void fullBucketTableEvictsCountersWithoutLockingOutNewAddresses() {
         // The address row exists already, is the weakest eviction candidate, and filling the pair row triggers eviction.
-        assertThat(auth.authenticate("admin","0000","198.51.100.99").status()).isEqualTo(200);
+        assertThat(loginStatus("admin","0000","198.51.100.99")).isEqualTo(200);
         sql.update("UPDATE login_attempt SET window_start=? WHERE bucket_key<>'mutex'",java.sql.Timestamp.from(Instant.now().minusSeconds(600)));
-        seedBuckets((int)AuthService.MAX_BUCKETS-2,false);
-        assertThat(auth.authenticate("unknown","wrong","198.51.100.99").status()).isEqualTo(401);
-        assertThat(auth.authenticate("admin","0000","198.51.100.7").status()).isEqualTo(200);
-        assertThat(sql.queryForObject("SELECT COUNT(*) FROM login_attempt",Long.class)).isLessThanOrEqualTo(AuthService.MAX_BUCKETS+1);
+        seedBuckets((int)LoginAttemptService.MAX_BUCKETS-2,false);
+        assertThat(loginStatus("unknown","wrong","198.51.100.99")).isEqualTo(401);
+        assertThat(loginStatus("admin","0000","198.51.100.7")).isEqualTo(200);
+        assertThat(sql.queryForObject("SELECT COUNT(*) FROM login_attempt",Long.class)).isLessThanOrEqualTo(LoginAttemptService.MAX_BUCKETS+1);
     }
     @Test void fullTableOfActiveBlocksFailsClosedAndKeepsEveryBlock() {
-        seedBuckets((int)AuthService.MAX_BUCKETS,true);
-        assertThat(auth.authenticate("admin","0000","198.51.100.99").status()).isEqualTo(429);
-        assertThat(sql.queryForObject("SELECT COUNT(*) FROM login_attempt",Long.class)).isEqualTo(AuthService.MAX_BUCKETS+1);
+        seedBuckets((int)LoginAttemptService.MAX_BUCKETS,true);
+        assertThat(loginStatus("admin","0000","198.51.100.99")).isEqualTo(429);
+        assertThat(sql.queryForObject("SELECT COUNT(*) FROM login_attempt",Long.class)).isEqualTo(LoginAttemptService.MAX_BUCKETS+1);
     }
     @Test void malformedHttpRequestsHaveClientStatusesAndMethodAllowHeaders() throws Exception {
         Browser b=new Browser().ready();
@@ -389,19 +409,30 @@ class BackendHttpTests {
         assertThat(multipart.statusCode()).isEqualTo(400); assertThat(b.json(multipart).get("code").asString()).isEqualTo("INVALID_MULTIPART");
         var oversized=b.upload(new byte[5*1024*1024+1],"image/png");
         assertThat(oversized.statusCode()).isEqualTo(413); assertThat(b.json(oversized).get("code").asString()).isEqualTo("UPLOAD_TOO_LARGE");
-        var pixels=b.upload(BoundaryTests.largeJpegHeader(),"image/jpeg");
+        var pixels=b.upload(ImageProcessorTests.largeJpegHeader(),"image/jpeg");
         assertThat(pixels.statusCode()).isEqualTo(413); assertThat(b.json(pixels).get("code").asString()).isEqualTo("IMAGE_PIXEL_LIMIT");
     }
     @Test void retryableDatabaseLockFailureIsSeparateFromStaleVersions() throws Exception {
         Browser b=new Browser().ready(); JsonNode saved=b.create("/admin/news",news("2026-01"));
         org.mockito.Mockito.doThrow(new org.springframework.dao.CannotAcquireLockException("Simulated deadlock"))
-            .when(db).lock(Model.News.class,Long.parseLong(id(saved)));
+            .when(locker).lock(News.class,Long.parseLong(id(saved)));
         var input=version(news("2026-01"),saved); input.put("title","Must roll back");
         var response=b.send("PUT","/admin/news/"+id(saved),input,true);
         assertThat(response.statusCode()).isEqualTo(503); assertThat(b.json(response).get("code").asString()).isEqualTo("WRITE_RETRY_REQUIRED");
         assertThat(b.json(response).get("retryable").asBoolean()).isTrue(); assertThat(response.headers().firstValue("Retry-After")).contains("1");
         var unchanged=b.json(b.send("GET","/admin/news/"+id(saved),null,false));
         assertThat(unchanged.get("title").asString()).isEqualTo("Example news"); assertThat(unchanged.get("version")).isEqualTo(saved.get("version"));
+    }
+    @Test void contentLinkedToMembersWithPhotosCanBeSavedAndRead() throws Exception {
+        Browser b=new Browser().ready(); String photo=id(b.json(b.upload(png(),"image/png")));
+        var memberInput=member(true); memberInput.put("photoId",photo); String member=id(b.create("/admin/members",memberInput));
+        var themeInput=theme(true); themeInput.put("memberIds",List.of(member)); themeInput.put("imageId",photo);
+        JsonNode theme=b.create("/admin/themes",themeInput);
+        assertThat(theme.get("members").get(0).get("photoId").asString()).isEqualTo(photo);
+        var newsInput=news("2026-01"); newsInput.put("memberIds",List.of(member)); newsInput.put("themeIds",List.of(id(theme)));
+        JsonNode news=b.create("/admin/news",newsInput);
+        assertThat(news.get("members").get(0).get("photo").get("id").asString()).isEqualTo(photo);
+        assertThat(news.get("themes").get(0).get("imageId").asString()).isEqualTo(photo);
     }
     void due(long task) { sql.update("UPDATE storage_task SET next_attempt=?,claim_until=NULL WHERE id=?",java.sql.Timestamp.from(Instant.now().minusSeconds(1)),task); }
     @Test void storageIoHasNoTransactionAndClaimedCleanupFencesUploadCompletion() throws Exception {
@@ -413,11 +444,11 @@ class BackendHttpTests {
             return call.callRealMethod();
         }).when(storage).delete(key);
         try(var pool=java.util.concurrent.Executors.newSingleThreadExecutor()) {
-            var cleanup=pool.submit(()->jobs.retry());
+            var cleanup=pool.submit(()->jobs.cleanUp());
             try {
                 assertThat(entered.await(10,java.util.concurrent.TimeUnit.SECONDS)).isTrue();
-                assertThatThrownBy(()->media.complete(task,key,storage.url(key),"image/png",3,2,10,"","",null))
-                    .isInstanceOf(ApiProblem.class).extracting(e->((ApiProblem)e).code).isEqualTo("STORAGE_UNAVAILABLE");
+                assertThatThrownBy(()->media.completeUpload(task,uploaded(key)))
+                    .isInstanceOf(CustomException.class).extracting(e->((CustomException)e).getErrorCode()).isEqualTo(ErrorCode.STORAGE_UNAVAILABLE);
                 assertThat(jobs.prepareUpload(UUID.randomUUID()+".png")).isPositive();
                 assertThat(sql.queryForObject("SELECT COUNT(*) FROM media",Long.class)).isZero();
             } finally { release.countDown(); }
@@ -427,17 +458,17 @@ class BackendHttpTests {
     }
     @Test void completedUploadCannotBeClaimedAndStaleClaimsCannotAcknowledgeNewWork() throws Exception {
         String kept=UUID.randomUUID()+".png"; long upload=jobs.prepareUpload(kept); storage.put(kept,png(),"image/png");
-        assertThat(media.complete(upload,kept,storage.url(kept),"image/png",3,2,10,"","",null).get("id")).isNotNull();
-        assertThat(claims.claimOne()).isNull(); jobs.retry(); org.mockito.Mockito.verify(storage,org.mockito.Mockito.never()).delete(kept);
+        assertThat(media.completeUpload(upload,uploaded(kept)).media().id()).isNotNull();
+        assertThat(claims.claimNext()).isEmpty(); jobs.cleanUp(); org.mockito.Mockito.verify(storage,org.mockito.Mockito.never()).delete(kept);
         String key=UUID.randomUUID()+".png"; long task=jobs.prepareUpload(key); storage.put(key,png(),"image/png"); due(task);
-        var first=claims.claimOne(); assertThat(first).isNotNull(); assertThat(claims.claimOne()).isNull();
-        due(task); var second=claims.claimOne(); assertThat(second.token()).isNotEqualTo(first.token());
+        var first=claims.claimNext().orElseThrow(); assertThat(claims.claimNext()).isEmpty();
+        due(task); var second=claims.claimNext().orElseThrow(); assertThat(second.token()).isNotEqualTo(first.token());
         claims.complete(first,true);
         assertThat(sql.queryForObject("SELECT claim_token FROM storage_task WHERE id=?",String.class,task)).isEqualTo(second.token());
         claims.complete(second,false);
         assertThat(sql.queryForObject("SELECT attempts FROM storage_task WHERE id=?",Integer.class,task)).isEqualTo(1);
-        assertThatThrownBy(()->media.complete(task,key,storage.url(key),"image/png",3,2,10,"","",null)).isInstanceOf(ApiProblem.class);
-        due(task); jobs.retry(); assertThat(sql.queryForObject("SELECT COUNT(*) FROM storage_task WHERE id=?",Long.class,task)).isZero();
+        assertThatThrownBy(()->media.completeUpload(task,uploaded(key))).isInstanceOf(CustomException.class);
+        due(task); jobs.cleanUp(); assertThat(sql.queryForObject("SELECT COUNT(*) FROM storage_task WHERE id=?",Long.class,task)).isZero();
         claims.complete(first,true); // Duplicate/stale acknowledgements are harmless after deletion.
     }
 }

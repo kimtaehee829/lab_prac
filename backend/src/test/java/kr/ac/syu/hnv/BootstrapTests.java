@@ -1,6 +1,7 @@
 package kr.ac.syu.hnv;
 
 import static org.assertj.core.api.Assertions.*;
+import kr.ac.syu.hnv.domain.auth.service.AuthService;
 import org.junit.jupiter.api.Test;
 import org.springframework.boot.WebApplicationType;
 import org.springframework.boot.builder.SpringApplicationBuilder;

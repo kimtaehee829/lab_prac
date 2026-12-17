@@ -71,28 +71,29 @@ C:\hnvWeb\
     └── src/
         ├── main/
         │   ├── java/kr/ac/syu/hnv/
-        │   │   ├── HnvApplication.java
-        │   │   ├── auth/         # 관리자 ID·세션·필수 비밀번호 변경·초기화 명령
-        │   │   ├── news/
-        │   │   ├── member/
-        │   │   ├── organization/ # HnV 역할별 조회만; 팀 엔티티·CRUD 없음
-        │   │   ├── theme/
-        │   │   ├── site/
-        │   │   ├── media/
-        │   │   ├── config/       # Security·세션·스토리지 설정
-        │   │   └── common/       # 오류 응답·검증·공통 시간 필드
+        │   │   ├── HnVApplication.java
+        │   │   ├── domain/       # 기능별 폴더, 안에 controller·dto·entity·repository·service
+        │   │   │   ├── auth/     # 관리자 로그인·비밀번호 변경·로그인 시도 제한
+        │   │   │   ├── news/
+        │   │   │   ├── member/
+        │   │   │   ├── theme/
+        │   │   │   ├── site/     # 메인 화면과 추천 항목 설정
+        │   │   │   ├── media/    # 이미지 처리·정리 작업, storage/에 로컬·S3 저장소
+        │   │   │   ├── organization/ # 역할별 조회만; 팀 엔티티·CRUD 없음
+        │   │   │   └── dashboard/    # 관리자 첫 화면 조회만
+        │   │   └── global/
+        │   │       ├── common/   # 공통 엔티티·행 잠금·페이지·검색
+        │   │       ├── config/   # Security·세션·스토리지·시계 설정
+        │   │       ├── exception/# 오류 코드와 오류 응답
+        │   │       └── security/ # 로그인 세션 정보·매 요청 계정 확인
         │   └── resources/
         │       ├── application.yml
         │       ├── application-local.yml
         │       └── db/migration/ # Flyway 스키마 변경
         └── test/java/kr/ac/syu/hnv/
-            ├── auth/             # 최초 비밀번호 변경·인증·권한 검증
-            ├── news/             # 공개·숨김·삭제·월별 조회 검증
-            ├── member/           # 프로필·링크·허용 역할 검증
-            ├── organization/     # HnV 단일 소속 조회 검증
-            ├── theme/
-            ├── site/             # 메인 설정과 제외 항목 검증
-            └── media/            # 업로드·사용 중 삭제 방지 검증
+            ├── BackendHttpTests.java # 실제 HTTP로 인증·공개 범위·저장 검증
+            ├── BootstrapTests.java   # 최초 관리자 생성 검증
+            └── domain/           # 이미지·저장소·발행 월 단위 검증
 ```
 
 필요한 파일만 개발 단계에 맞춰 생성한다. Java 패키지 경로 `kr.ac.syu.hnv`도 제안값이며 학교가 지정한 패키지명이 아니다. 테스트는 인증·데이터 공개·저장처럼 동작 확인이 필요한 부분을 중심으로 작성한다.

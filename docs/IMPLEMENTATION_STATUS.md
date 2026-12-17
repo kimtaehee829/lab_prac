@@ -6,9 +6,9 @@
 
 - 공개 화면(영어): 메인, 연도·월별 뉴스 목록/상세, People/프로필, 연구 테마 목록/상세.
 - 관리자 화면(한국어): ID 로그인/초기 비밀번호 변경, 대시보드, 뉴스·연구원·테마 CRUD, 상태/삭제, 메인 편집·미리보기, 이미지 업로드/설명/삭제.
-- Spring Boot 4.2 / Java21 / Gradle9.4.1: JPA CRUD, Flyway, Spring Security, JDBC 세션, credentialVersion, CSRF, 버전 충돌, 이미지 참조와 S3/개발 저장소·정리 작업.
-- 실제 코드 루트에서 프론트 린트·50개 테스트·빌드 및 백엔드 29개 테스트·bootJar 통과.
-- 로컬 MySQL 8.0.46의 임시 DB에서 HTTP 테스트 24개와 V1·V2 마이그레이션 통과. 임시 DB는 삭제했다.
+- Spring Boot 4.2 / Java21 / Gradle9.4.1: JPA CRUD, Flyway, Spring Security, JDBC 세션, credentialVersion, CSRF, 버전 충돌, 이미지 참조와 S3/개발 저장소·정리 작업. 코드는 domain/global 구조로 나눴다(PROJECT_STRUCTURE.md).
+- 실제 코드 루트에서 프론트 린트·50개 테스트·빌드 및 백엔드 30개 테스트·bootJar 통과.
+- 로컬 MySQL 8.0.46의 임시 DB에서 HTTP 테스트 25개와 V1·V2 마이그레이션 통과. 임시 DB는 삭제했다.
 - 실제 Vite 프록시→Spring→독립 H2 DB 통합 검증 성공. 브라우저에서 로그인→뉴스 작성/공개→숨김→공개404 확인.
 - PC 메인과 390px 관리자·연구원·뉴스 화면을 확인했고 대표 캡처를 보관했다.
 - Antigravity에서 초기 SVG 2개와 출처 문서를 작성해 반영했고 실제 이미지 표시를 확인했다.
