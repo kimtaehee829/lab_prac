@@ -69,7 +69,7 @@ function EditorForm({ kind, row, messages, onCreated }: { kind: Kind; row?: Row;
   }
   async function save(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
-    if (editor.busy) return
+    if (editor.busy || editor.uploading) return
     const submitter = (event.nativeEvent as SubmitEvent).submitter as HTMLButtonElement | null
     const target = (submitter?.value || undefined) as Status | undefined
     const isPublic = kind === 'news' ? (target ?? status) === 'PUBLISHED' : !!editor.values.isVisible
@@ -80,16 +80,16 @@ function EditorForm({ kind, row, messages, onCreated }: { kind: Kind; row?: Row;
     else try { await create(target) } catch (e) { editor.fail(e, e instanceof ApiError ? '' : '저장 결과를 확인하지 못했습니다. 다시 저장하기 전에 새 탭에서 목록을 확인해 주세요. ') }
     editor.finish()
   }
-  const { busy, values } = editor
+  const { busy, values } = editor; const locked = busy || editor.uploading
   return <section className="admin-section"><BackLink kind={kind} />
     <div className="section-heading"><h1>{names[kind]} {row ? '편집' : '추가'}</h1>{kind === 'news' && <span className={'badge ' + status}>{statusLabels[status]}</span>}</div>
-    {kind === 'members' && <p className="notice">소속: HnV Lab (고정). 공개 화면에서 사용할 소개는 영어로 입력해 주세요.</p>}
+    {kind === 'members' && <p className="notice">소속: HnV Lab. 공개 화면에서 사용할 소개는 영어로 입력해 주세요.</p>}
     <form ref={form} className="editor-form" noValidate onSubmit={event => void save(event)}>
-      <fieldset className="form-lock" disabled={busy} aria-busy={busy}><Fields definitions={definitions} values={values} set={editor.set} errors={editor.errors} catalog={catalog} /></fieldset>
+      <fieldset className="form-lock" disabled={busy} aria-busy={busy}><Fields definitions={definitions} values={values} set={editor.set} errors={editor.errors} catalog={catalog} disabled={busy} setPending={editor.setPending} /></fieldset>
       {editor.error && <p className="error" role="alert">{editor.error}</p>}{editor.success && <p className="success" role="status">{editor.success}</p>}
       {editor.conflict && row && <ConflictPanel path={path} definitions={definitions} values={values} onReplace={latest => { adopt(latest); editor.replace(latest) }} onKeep={latest => { adopt(latest); editor.rebase(latest) }} />}
-      <div className="form-actions"><button className="button" disabled={busy}>{busy ? '저장 중…' : '저장'}</button>
-        {kind === 'news' && (status === 'PUBLISHED' ? <button className="button secondary" value="HIDDEN" disabled={busy}>숨기고 저장</button> : <button className="button secondary" value="PUBLISHED" disabled={busy}>저장하고 공개</button>)}
+      <div className="form-actions"><button className="button" disabled={locked}>{busy ? '저장 중…' : editor.uploading ? '이미지 올리는 중…' : '저장'}</button>
+        {kind === 'news' && (status === 'PUBLISHED' ? <button className="button secondary" value="HIDDEN" disabled={locked}>숨기고 저장</button> : <button className="button secondary" value="PUBLISHED" disabled={locked}>저장하고 공개</button>)}
         <Link className="button secondary" to={'/admin/' + kind}>목록</Link>{editor.dirty && <small>저장하지 않은 변경이 있습니다.</small>}</div>
     </form></section>
 }

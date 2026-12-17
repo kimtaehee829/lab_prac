@@ -1,5 +1,9 @@
 # HnV REST API 설계
 
+## 2026-12-18 편집 개선 계약
+
+뉴스 nullable bodyHtml, 테마 nullable descriptionHtml을 추가하며 정제된 HTML을 우선한다. 기존 Markdown도 지원한다. 본문을 비울 때 HTML null과 Markdown 빈 문자열을 함께 보낸다. PUT /api/v1/admin/members/order 및 /api/v1/admin/themes/order는 {items:[{id,version}]} 전체 목록을 원자적으로 저장하고 {items:[{id,version,sortOrder}]}를 반환한다. 누락·중복·버전 충돌은409 VERSION_CONFLICT. POST sortOrder 생략은 마지막 추가, PUT 생략은 기존 순서 유지다. 관리자 coverImageId는 명시적 선택이며 coverImage는 첫 본문 이미지 대체값을 포함할 수 있다. 상세 계약은 reviews/ADMIN_USABILITY_BACKEND.md 참고.
+
 문서 상태: 사용자 개발 시작 승인 · API 구현·검증 진행 중 · 2026-12-17
 
 기능·화면 범위는 [FEATURE_SPEC.md](FEATURE_SPEC.md)를 따른다. 아래 URL은 구현 예정이며 현재 배포된 API가 아니다.

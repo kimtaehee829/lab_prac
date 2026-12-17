@@ -7,6 +7,8 @@ import kr.ac.syu.hnv.domain.member.entity.MembershipStatus;
 import kr.ac.syu.hnv.domain.member.service.MemberService;
 import kr.ac.syu.hnv.global.common.PageResponse;
 import kr.ac.syu.hnv.global.common.SearchParams;
+import kr.ac.syu.hnv.global.common.OrderRequest;
+import kr.ac.syu.hnv.global.common.OrderResponse;
 
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
@@ -29,6 +31,11 @@ import java.net.URI;
 public class AdminMemberController {
 
     private final MemberService memberService;
+
+    @PutMapping("/order")
+    public OrderResponse reorder(@RequestBody @Valid OrderRequest request) {
+        return memberService.reorder(request);
+    }
 
     @GetMapping
     public PageResponse<AdminMemberResponse> search(@RequestParam(required = false) String membershipStatus,

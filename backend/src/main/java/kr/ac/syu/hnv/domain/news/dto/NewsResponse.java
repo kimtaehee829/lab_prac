@@ -8,11 +8,11 @@ import java.time.Instant;
 
 /** 방문자용 뉴스 카드. */
 public record NewsResponse(String id, String title, String summary, String issueMonth, NewsCategory category,
-                           String bodyMarkdown, MediaResponse coverImage, Instant publishedAt, long version) {
+                           String bodyMarkdown, String bodyHtml, MediaResponse coverImage, Instant publishedAt, long version) {
 
     public static NewsResponse from(News news) {
         return new NewsResponse(news.getId().toString(), news.getTitle(), news.getSummary(), news.getIssueMonth(),
-                news.getCategory(), news.getBodyMarkdown(), MediaResponse.from(news.getCoverImage()),
+                news.getCategory(), news.getBodyMarkdown(), news.getBodyHtml(), MediaResponse.from(news.getEffectiveCoverImage()),
                 news.getPublishedAt(), news.getVersion());
     }
 }

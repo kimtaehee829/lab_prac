@@ -5,6 +5,8 @@ import kr.ac.syu.hnv.domain.member.entity.Member;
 import kr.ac.syu.hnv.domain.theme.dto.ThemeRequest;
 import kr.ac.syu.hnv.global.common.BaseEntity;
 import kr.ac.syu.hnv.global.common.Texts;
+import kr.ac.syu.hnv.global.common.RichText;
+import kr.ac.syu.hnv.global.exception.CustomException;
 
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
@@ -42,6 +44,9 @@ public class Theme extends BaseEntity {
     @Column(nullable = false, columnDefinition = "MEDIUMTEXT")
     private String descriptionMarkdown = "";
 
+    @Column(columnDefinition = "MEDIUMTEXT")
+    private String descriptionHtml;
+
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "image_id")
     private Media image;
@@ -67,11 +72,19 @@ public class Theme extends BaseEntity {
         title = request.title();
         summary = Texts.orEmpty(request.summary());
         descriptionMarkdown = Texts.orEmpty(request.descriptionMarkdown());
+        descriptionHtml = RichText.sanitize(request.descriptionHtml(), 20000);
         this.image = image;
         this.members.clear();
         this.members.addAll(members);
-        sortOrder = request.sortOrder();
+        if (request.sortOrder() != null) sortOrder = request.sortOrder();
         isVisible = request.isVisible();
+        if (isVisible && (Texts.isBlank(summary) || !RichText.hasMeaningfulText(descriptionHtml, descriptionMarkdown))) {
+            throw CustomException.invalid("A visible theme requires summary and meaningful description text (HTML or Markdown).");
+        }
+    }
+
+    public void reorder(int position) {
+        sortOrder = position;
     }
 
     /** 방문자에게 보여도 되는지. */

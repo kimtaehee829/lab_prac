@@ -12,9 +12,10 @@ public record ThemeRequest(
         @NotBlank @Size(max = 100) String title,
         @Size(max = 300) String summary,
         @Size(max = 20000) String descriptionMarkdown,
+        @Size(max = 80000) String descriptionHtml,
         String imageId,
         @Size(max = 100) List<String> memberIds,
-        @Min(0) @Max(9999) int sortOrder,
+        @Min(0) @Max(9999) Integer sortOrder,
         boolean isVisible,
         @PositiveOrZero Long version) {
 }

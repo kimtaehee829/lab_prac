@@ -26,7 +26,7 @@ public record MemberRequest(
         @Size(max = 2048) String websiteUrl,
         @Size(max = 2048) String linkedinUrl,
         @Size(max = 2048) String googleScholarUrl,
-        @Min(0) @Max(9999) int sortOrder,
+        @Min(0) @Max(9999) Integer sortOrder,
         boolean isVisible,
         @PositiveOrZero Long version) {
 }

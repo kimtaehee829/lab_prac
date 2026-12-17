@@ -86,9 +86,13 @@ class BackendHttpTests {
             assertThat(response.headers().firstValue("Location")).isPresent(); return json(response);
         }
         HttpResponse<String> upload(byte[] bytes,String type) throws Exception {
+            return upload(bytes, type, true);
+        }
+        HttpResponse<String> upload(byte[] bytes,String type,boolean includeAlt) throws Exception {
             refreshCsrf(); String boundary="HnVBoundary";
             var buffer=new ByteArrayOutputStream();
-            buffer.write(("--"+boundary+"\r\nContent-Disposition: form-data; name=\"altText\"\r\n\r\nTest image\r\n--"+boundary+"\r\nContent-Disposition: form-data; name=\"file\"; filename=\"test.png\"\r\nContent-Type: "+type+"\r\n\r\n").getBytes(StandardCharsets.UTF_8));
+            if(includeAlt) buffer.write(("--"+boundary+"\r\nContent-Disposition: form-data; name=\"altText\"\r\n\r\nTest image\r\n").getBytes(StandardCharsets.UTF_8));
+            buffer.write(("--"+boundary+"\r\nContent-Disposition: form-data; name=\"file\"; filename=\"test.png\"\r\nContent-Type: "+type+"\r\n\r\n").getBytes(StandardCharsets.UTF_8));
             buffer.write(bytes); buffer.write(("\r\n--"+boundary+"--\r\n").getBytes(StandardCharsets.UTF_8));
             var request=HttpRequest.newBuilder(URI.create("http://localhost:"+port+"/api/v1/admin/media"))
                 .header("X-CSRF-TOKEN",token).header("Content-Type","multipart/form-data; boundary="+boundary)
@@ -127,6 +131,194 @@ class BackendHttpTests {
     JsonNode publish(Browser b,JsonNode saved) throws Exception {
         var response=b.send("PATCH","/admin/news/"+id(saved)+"/status",Map.of("status","PUBLISHED","version",saved.get("version").asLong()),true);
         assertThat(response.statusCode()).withFailMessage(response.body()).isEqualTo(200); return b.json(response);
+    }
+    Map<String,Object> orderItem(JsonNode item) {
+        return map("id",id(item),"version",item.get("version").asLong());
+    }
+    JsonNode detail(Browser b,String resource,JsonNode item) throws Exception {
+        return b.json(b.send("GET","/admin/"+resource+"/"+id(item),null,false));
+    }
+
+    @Test void richHtmlAndLegacyMarkdownCanEachBeSavedPublishedAndRead() throws Exception {
+        Browser b=new Browser().ready();
+        var input=news("2026-01"); input.remove("bodyMarkdown"); input.put("bodyHtml","<p style='text-align:center'><b>Rich</b><br>body</p><script>evil()</script>");
+        JsonNode saved=publish(b,b.create("/admin/news",input));
+        assertThat(saved.get("bodyMarkdown").asString()).isEmpty();
+        assertThat(saved.get("bodyHtml").asString()).contains("<b>Rich</b>","text-align: center").doesNotContain("script","evil");
+        var publicNews=b.json(b.send("GET","/public/news/"+id(saved),null,false));
+        assertThat(publicNews.get("bodyHtml")).isEqualTo(saved.get("bodyHtml"));
+        input.put("bodyMarkdown","Legacy **body**"); input.put("bodyHtml",null); version(input,saved);
+        var updated=b.send("PUT","/admin/news/"+id(saved),input,true); assertThat(updated.statusCode()).isEqualTo(200);
+        assertThat(b.json(updated).get("bodyHtml").isNull()).isTrue();
+        assertThat(b.json(updated).get("bodyMarkdown").asString()).isEqualTo("Legacy **body**");
+        assertThat(publish(b,b.create("/admin/news",news("2026-01"))).get("bodyHtml").isNull()).isTrue();
+        var themeInput=theme(true); themeInput.remove("descriptionMarkdown"); themeInput.put("descriptionHtml","<h2>Rich theme</h2><p><br></p>");
+        var richTheme=b.create("/admin/themes",themeInput);
+        assertThat(b.json(b.send("GET","/public/themes/"+id(richTheme),null,false)).get("descriptionHtml").asString()).contains("<h2>Rich theme</h2>","<p><br></p>");
+        themeInput.put("descriptionHtml",null); themeInput.put("descriptionMarkdown","Legacy theme"); version(themeInput,richTheme);
+        assertThat(b.send("PUT","/admin/themes/"+id(richTheme),themeInput,true).statusCode()).isEqualTo(200);
+    }
+
+    @Test void emptySelectedRichContentCannotPublishOrReplacePublishedContent() throws Exception {
+        Browser b=new Browser().ready(); var input=news("2026-01"); input.put("bodyHtml","<p>&nbsp;<br></p>");
+        JsonNode draft=b.create("/admin/news",input);
+        assertThat(b.send("PATCH","/admin/news/"+id(draft)+"/status",map("status","PUBLISHED","version",draft.get("version").asLong()),true).statusCode()).isEqualTo(400);
+        JsonNode published=publish(b,b.create("/admin/news",news("2026-01"))); version(input,published);
+        assertThat(b.send("PUT","/admin/news/"+id(published),input,true).statusCode()).isEqualTo(400);
+        assertThat(detail(b,"news",published).get("version")).isEqualTo(published.get("version"));
+        var themeInput=theme(true); themeInput.put("descriptionHtml","<p><br></p>");
+        assertThat(b.send("POST","/admin/themes",themeInput,true).statusCode()).isEqualTo(400);
+        input.put("bodyHtml",null); input.put("bodyMarkdown","![](https://example.org/image.png)"); input.remove("version");
+        draft=b.create("/admin/news",input);
+        assertThat(b.send("PATCH","/admin/news/"+id(draft)+"/status",map("status","PUBLISHED","version",draft.get("version").asLong()),true).statusCode()).isEqualTo(400);
+    }
+
+    @Test void richTextRawAndVisibleLimitsAreEnforcedSeparately() throws Exception {
+        Browser b=new Browser().ready(); var input=news("2026-01");
+        input.put("bodyHtml","<p>"+"x".repeat(50001)+"</p>");
+        assertThat(b.send("POST","/admin/news",input,true).statusCode()).isEqualTo(400);
+        input.put("bodyHtml","<p>"+"x".repeat(50000)+"</p>"); b.create("/admin/news",input);
+        input.put("bodyHtml","<br>".repeat(50001));
+        assertThat(b.send("POST","/admin/news",input,true).statusCode()).isEqualTo(400);
+        var t=theme(false); t.put("descriptionHtml","<p>"+"x".repeat(20001)+"</p>");
+        assertThat(b.send("POST","/admin/themes",t,true).statusCode()).isEqualTo(400);
+        t.put("descriptionHtml","<br>".repeat(20001));
+        assertThat(b.send("POST","/admin/themes",t,true).statusCode()).isEqualTo(400);
+    }
+
+    @Test void catalogueOrderingIncludesHiddenAndAlumniAndRejectsEveryInvalidSnapshotAtomically() throws Exception {
+        Browser b=new Browser().ready();
+        for(String resource:List.of("members","themes")) {
+            Map<String,Object> firstInput=resource.equals("members")?member(true):theme(true);
+            firstInput.put("sortOrder",7);
+            JsonNode first=b.create("/admin/"+resource,firstInput);
+            Map<String,Object> hiddenInput=resource.equals("members")?member(false):theme(false);
+            hiddenInput.remove("sortOrder"); if(resource.equals("members")) hiddenInput.put("membershipStatus","ALUMNI");
+            JsonNode second=b.create("/admin/"+resource,hiddenInput);
+            assertThat(second.get("sortOrder").asInt()).isEqualTo(8);
+            String path="/admin/"+resource+"/order";
+            for(var items:List.of(List.of(orderItem(first)),List.of(orderItem(first),orderItem(first)),
+                    List.of(orderItem(first),map("id",id(second),"version",second.get("version").asLong()+1)),
+                    List.of(orderItem(first),map("id","999999999","version",0)))) {
+                var failed=b.send("PUT",path,map("items",items),true);
+                assertThat(failed.statusCode()).withFailMessage(failed.body()).isEqualTo(409);
+                assertThat(b.json(failed).get("code").asString()).isEqualTo("VERSION_CONFLICT");
+                assertThat(detail(b,resource,first).get("version")).isEqualTo(first.get("version"));
+                assertThat(detail(b,resource,first).get("sortOrder").asInt()).isEqualTo(7);
+            }
+            var response=b.send("PUT",path,map("items",List.of(orderItem(second),orderItem(first))),true);
+            assertThat(response.statusCode()).withFailMessage(response.body()).isEqualTo(200);
+            var items=b.json(response).get("items");
+            assertThat(items.get(0).get("id").asString()).isEqualTo(id(second));
+            assertThat(items.get(0).get("sortOrder").asInt()).isZero();
+            assertThat(items.get(0).get("version").asLong()).isGreaterThan(second.get("version").asLong());
+            first=detail(b,resource,first); second=detail(b,resource,second);
+            assertThat(first.get("sortOrder").asInt()).isEqualTo(1);
+            assertThat(b.send("PUT",path,map("items",List.of(orderItem(second),map("id",id(first),"version",0))),true).statusCode()).isEqualTo(409);
+            hiddenInput.put("version",second.get("version").asLong());
+            var updated=b.send("PUT","/admin/"+resource+"/"+id(second),hiddenInput,true);
+            assertThat(updated.statusCode()).isEqualTo(200); assertThat(b.json(updated).get("sortOrder").asInt()).isZero();
+            Map<String,Object> thirdInput=resource.equals("members")?member(true):theme(true); thirdInput.remove("sortOrder");
+            JsonNode third=b.create("/admin/"+resource,thirdInput); assertThat(third.get("sortOrder").asInt()).isEqualTo(2);
+            assertThat(b.send("PUT",path,map("items",List.of(orderItem(second),orderItem(first))),true).statusCode()).isEqualTo(409);
+            assertThat(detail(b,resource,third).get("sortOrder").asInt()).isEqualTo(2);
+        }
+    }
+
+    @Test void orderingIsProtectedByPasswordGuardAndCsrf() throws Exception {
+        Browser b=new Browser(); b.login("0000");
+        for(String resource:List.of("members","themes")) {
+            assertThat(b.send("PUT","/admin/"+resource+"/order",map("items",List.of()),true).statusCode()).isEqualTo(403);
+        }
+        b.send("PUT","/auth/password",map("currentPassword","0000","newPassword",PASSWORD),true); b.login(PASSWORD);
+        for(String resource:List.of("members","themes")) {
+            assertThat(b.send("PUT","/admin/"+resource+"/order",map("items",List.of()),false).statusCode()).isEqualTo(403);
+            assertThat(b.send("PUT","/admin/"+resource+"/order",map("items",List.of()),true).statusCode()).isEqualTo(200);
+        }
+    }
+
+    @Test void omittedOrderStartsAtZeroAppendsAfterExplicitOrderAndIgnoresDeletedItems() throws Exception {
+        Browser b=new Browser().ready();
+        for(String resource:List.of("members","themes")) {
+            Map<String,Object> input=resource.equals("members")?member(true):theme(true); input.remove("sortOrder");
+            JsonNode first=b.create("/admin/"+resource,input);
+            assertThat(first.get("sortOrder").asInt()).isZero();
+            input.put("sortOrder",99); JsonNode removed=b.create("/admin/"+resource,input);
+            assertThat(removed.get("sortOrder").asInt()).isEqualTo(99);
+            assertThat(b.send("DELETE","/admin/"+resource+"/"+id(removed)+"?version="+removed.get("version").asLong(),null,true).statusCode()).isEqualTo(204);
+            input.remove("sortOrder"); JsonNode appended=b.create("/admin/"+resource,input);
+            assertThat(appended.get("sortOrder").asInt()).isEqualTo(1);
+            var response=b.send("PUT","/admin/"+resource+"/order",map("items",List.of(orderItem(appended),orderItem(first))),true);
+            assertThat(response.statusCode()).isEqualTo(200);
+            var list=b.json(b.send("GET","/admin/"+resource,null,false)).get("items");
+            assertThat(list.get(0).get("id").asString()).isEqualTo(id(appended));
+            assertThat(list.get(1).get("id").asString()).isEqualTo(id(first));
+        }
+    }
+
+    @Test void concurrentCatalogueOrdersHaveOneWinnerAndReturnPersistedVersions() throws Exception {
+        Browser one=new Browser().ready(),two=new Browser(); two.login(PASSWORD);
+        for(String resource:List.of("members","themes")) {
+            JsonNode a=one.create("/admin/"+resource,resource.equals("members")?member(true):theme(true));
+            JsonNode b=one.create("/admin/"+resource,resource.equals("members")?member(false):theme(false));
+            var start=new java.util.concurrent.CountDownLatch(1);
+            try(var pool=java.util.concurrent.Executors.newFixedThreadPool(2)) {
+                var first=pool.submit(()->{start.await(); return one.send("PUT","/admin/"+resource+"/order",map("items",List.of(orderItem(a),orderItem(b))),true);});
+                var second=pool.submit(()->{start.await(); return two.send("PUT","/admin/"+resource+"/order",map("items",List.of(orderItem(b),orderItem(a))),true);});
+                start.countDown(); var responses=List.of(first.get(),second.get());
+                assertThat(responses.stream().map(HttpResponse::statusCode).toList()).containsExactlyInAnyOrder(200,409);
+                JsonNode winner=one.json(responses.stream().filter(r->r.statusCode()==200).findFirst().orElseThrow()).get("items");
+                for(JsonNode item:winner) {
+                    var saved=detail(one,resource,item);
+                    assertThat(saved.get("version")).isEqualTo(item.get("version"));
+                    assertThat(saved.get("sortOrder")).isEqualTo(item.get("sortOrder"));
+                }
+            }
+        }
+    }
+
+    @Test void concurrentAppendsReserveDistinctLastPositionsEvenForAnEmptyCatalogue() throws Exception {
+        Browser one=new Browser().ready(),two=new Browser(); two.login(PASSWORD);
+        for(String resource:List.of("members","themes")) {
+            Map<String,Object> input=resource.equals("members")?member(false):theme(false); input.remove("sortOrder");
+            var start=new java.util.concurrent.CountDownLatch(1);
+            try(var pool=java.util.concurrent.Executors.newFixedThreadPool(2)) {
+                var first=pool.submit(()->{start.await(); return one.create("/admin/"+resource,input);});
+                var second=pool.submit(()->{start.await(); return two.create("/admin/"+resource,input);});
+                start.countDown();
+                assertThat(List.of(first.get().get("sortOrder").asInt(),second.get().get("sortOrder").asInt())).containsExactlyInAnyOrder(0,1);
+            }
+        }
+    }
+
+    @Test void newsThumbnailsFollowSelectedImagesWithoutPersistingImplicitCoverAndUploadsNeedNoMetadata() throws Exception {
+        Browser b=new Browser().ready(); var upload=b.upload(png(),"image/png",false);
+        assertThat(upload.statusCode()).isEqualTo(201); String first=id(b.json(upload));
+        assertThat(b.json(upload).get("altText").asString()).isEmpty();
+        String second=id(b.json(b.upload(png(),"image/png",false)));
+        var input=news("2026-01"); input.put("bodyImageIds",List.of(second,first));
+        JsonNode saved=b.create("/admin/news",input);
+        assertThat(saved.get("coverImageId").isNull()).isTrue();
+        assertThat(saved.get("coverImage").get("id").asString()).isEqualTo(second);
+        saved=publish(b,saved);
+        assertThat(b.json(b.send("GET","/public/news/"+id(saved),null,false)).get("coverImage").get("id").asString()).isEqualTo(second);
+        assertThat(b.json(b.send("GET","/public/news",null,false)).get("items").get(0).get("coverImage").get("id").asString()).isEqualTo(second);
+        assertThat(b.json(b.send("GET","/public/home",null,false)).get("news").get(0).get("coverImage").get("id").asString()).isEqualTo(second);
+        input.put("bodyImageIds",List.of(first,second)); version(input,saved);
+        saved=b.json(b.send("PUT","/admin/news/"+id(saved),input,true));
+        assertThat(saved.get("coverImage").get("id").asString()).isEqualTo(first);
+        input.put("coverImageId",second); version(input,saved);
+        saved=b.json(b.send("PUT","/admin/news/"+id(saved),input,true));
+        assertThat(saved.get("coverImageId").asString()).isEqualTo(second);
+        assertThat(saved.get("coverImage").get("id").asString()).isEqualTo(second);
+        assertThat(saved.get("bodyImageIds").size()).isEqualTo(2);
+        assertThat(sql.queryForObject("SELECT COUNT(*) FROM news_image WHERE news_id=?",Integer.class,Long.parseLong(id(saved)))).isEqualTo(2);
+        assertThat(b.send("DELETE","/admin/media/"+first+"?version=0",null,true).statusCode()).isEqualTo(409);
+        var settings=b.json(b.send("GET","/admin/site-settings",null,false));
+        var site=map("labName",settings.get("labName").asString(),"affiliation",settings.get("affiliation").asString(),"headline",settings.get("headline").asString(),
+                "introduction",settings.get("introduction").asString(),"heroImageId",null,"heroImageAlt","","featuredThemeIds",List.of(),"featuredNewsIds",List.of(id(saved)),"version",settings.get("version").asLong());
+        assertThat(b.send("PUT","/admin/site-settings",site,true).statusCode()).isEqualTo(200);
+        assertThat(b.json(b.send("GET","/public/home",null,false)).get("news").get(0).get("coverImage").get("id").asString()).isEqualTo(second);
     }
     @Test void unauthorizedAndCsrfAreJsonAndNoStore() throws Exception {
         Browser b=new Browser();

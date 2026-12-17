@@ -31,9 +31,8 @@ import java.util.List;
 @NoArgsConstructor(access = AccessLevel.PROTECTED)
 public class Member extends BaseEntity {
 
-    /** 역할, 표시 순서, ID 순. */
-    public static final Comparator<Member> DISPLAY_ORDER = Comparator.comparing(Member::getRole)
-            .thenComparingInt(Member::getSortOrder)
+    /** 표시 순서, ID 순. 조직도는 별도로 역할별로 묶는다. */
+    public static final Comparator<Member> DISPLAY_ORDER = Comparator.comparingInt(Member::getSortOrder)
             .thenComparing(Member::getId);
 
     @Column(nullable = false, length = 100)
@@ -118,7 +117,11 @@ public class Member extends BaseEntity {
         if (request.researchKeywords() != null) {
             researchKeywords.addAll(request.researchKeywords());
         }
-        sortOrder = request.sortOrder();
+        if (request.sortOrder() != null) sortOrder = request.sortOrder();
         isVisible = request.isVisible();
+    }
+
+    public void reorder(int position) {
+        sortOrder = position;
     }
 }

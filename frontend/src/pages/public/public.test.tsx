@@ -12,9 +12,9 @@ it('FR-09 shows the configured lab name and affiliation, without member or conta
   expect(screen.queryByText('Hong')).toBeNull(); expect(document.body.textContent).not.toContain('lab@example.com')
 })
 
-it('FR-20 describes an uploaded hero image only with its own text', async () => {
+it('FR-20 never describes an uploaded hero image with the default illustration text', async () => {
   const alt = () => document.querySelector('.hero-visual img')?.getAttribute('alt')
-  openApp('/', () => ({ body: home({ heroImage: { id: '1', url: '/photo.jpg', altText: '' } }) })); await screen.findByText('Headline'); expect(alt()).toBe(''); closeApp()
+  openApp('/', () => ({ body: home({ heroImage: { id: '1', url: '/photo.jpg', altText: '' } }) })); await screen.findByText('Headline'); expect(alt()).toBe('HnV Lab research'); closeApp()
   openApp('/', () => ({ body: home() })); await screen.findByText('Headline'); expect(alt()).toContain('Abstract illustration')
 })
 

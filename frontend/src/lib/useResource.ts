@@ -26,7 +26,7 @@ function useLoaded<T>(path: string | null, load: (path: string) => Promise<T>): 
   return { data: current?.data, error, loading: path !== null && !settled, reload }
 }
 const loadOne = <T,>(path: string) => api<T>(path)
-async function loadAll<T extends { id: string }>(path: string): Promise<T[]> {
+export async function loadAll<T extends { id: string }>(path: string): Promise<T[]> {
   const found = new Map<string, T>()
   for (let page = 0, total = 1; page < total; page++) {
     const result = await api<Page<T>>(`${path}${path.includes('?') ? '&' : '?'}size=50&page=${page}`)

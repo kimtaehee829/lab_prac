@@ -6,6 +6,8 @@ import kr.ac.syu.hnv.domain.theme.dto.ThemeRequest;
 import kr.ac.syu.hnv.domain.theme.service.ThemeService;
 import kr.ac.syu.hnv.global.common.PageResponse;
 import kr.ac.syu.hnv.global.common.SearchParams;
+import kr.ac.syu.hnv.global.common.OrderRequest;
+import kr.ac.syu.hnv.global.common.OrderResponse;
 
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
@@ -28,6 +30,11 @@ import java.net.URI;
 public class AdminThemeController {
 
     private final ThemeService themeService;
+
+    @PutMapping("/order")
+    public OrderResponse reorder(@RequestBody @Valid OrderRequest request) {
+        return themeService.reorder(request);
+    }
 
     @GetMapping
     public PageResponse<AdminThemeResponse> search(@RequestParam(required = false) String isVisible,

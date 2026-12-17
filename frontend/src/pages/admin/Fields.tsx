@@ -1,29 +1,33 @@
 import { useState, type ReactNode } from 'react'
-import { Markdown } from '../../components/ui'
 import { useAll, type Resource } from '../../lib/useResource'
 import { statusLabels, type Media, type Member, type News, type Theme } from '../../lib/types'
 import type { Errors, Field, PickerType, Value, Values } from './content'
+import { ImagesField, MediaField, type MediaSource } from './MediaFields'
+import { RichText } from './RichText'
 
-type Option = { id: string; name: string; isPublic: boolean; url?: string }
+type Option = { id: string; name: string; isPublic: boolean }
 type Source = { options: Option[]; loading: boolean; failed: boolean; reload: () => void }
-export type Catalog = { media: Resource<Media[]>; members: Resource<Member[]>; themes: Resource<Theme[]>; news: Resource<News[]> }
+export type Catalog = { media: Resource<Media[]>; images: Media[]; addImage: (media: Media) => void; members: Resource<Member[]>; themes: Resource<Theme[]>; news: Resource<News[]> }
 
 /** Loads every page of only those lists the form can link to. */
 export function useCatalog(definitions: Field[]): Catalog {
   const needs = (...types: string[]) => definitions.some(field => types.includes(field.type || ''))
+  const media = useAll<Media>(needs('media', 'images') ? '/admin/media' : null)
+  // Images sent from this form are usable at once, without reading the whole library again.
+  const [added, setAdded] = useState<Media[]>([])
+  const images = [...added, ...(media.data || []).filter(item => !added.some(other => other.id === item.id))]
   return {
-    media: useAll<Media>(needs('media', 'images') ? '/admin/media' : null), members: useAll<Member>(needs('members') ? '/admin/members' : null),
+    media, images, addImage: item => setAdded(previous => [item, ...previous]), members: useAll<Member>(needs('members') ? '/admin/members' : null),
     themes: useAll<Theme>(needs('themes') ? '/admin/themes' : null), news: useAll<News>(needs('news') ? '/admin/news' : null),
   }
 }
 function build<T>(resource: Resource<T[]>, option: (item: T) => Option): Source {
   return { options: (resource.data || []).map(option), loading: resource.loading, failed: !!resource.error, reload: resource.reload }
 }
-function sourceOf(catalog: Catalog, type: PickerType | 'media'): Source {
+function sourceOf(catalog: Catalog, type: PickerType): Source {
   if (type === 'members') return build(catalog.members, item => ({ id: item.id, name: item.nameKo + (item.isVisible ? '' : ' · 숨김'), isPublic: !!item.isVisible }))
   if (type === 'themes') return build(catalog.themes, item => ({ id: item.id, name: item.title + (item.isVisible ? '' : ' · 숨김'), isPublic: !!item.isVisible }))
-  if (type === 'news') return build(catalog.news, item => ({ id: item.id, name: item.title + (item.status === 'PUBLISHED' ? '' : ' · ' + statusLabels[item.status || 'DRAFT']), isPublic: item.status === 'PUBLISHED' }))
-  return build(catalog.media, item => ({ id: item.id, name: `${item.altText || '설명 없는 이미지'} (#${item.id})`, isPublic: true, url: item.url }))
+  return build(catalog.news, item => ({ id: item.id, name: item.title + (item.status === 'PUBLISHED' ? '' : ' · ' + statusLabels[item.status || 'DRAFT']), isPublic: item.status === 'PUBLISHED' }))
 }
 /** Selected entries that are known to be non-public where only public ones are accepted. */
 export function nonPublicErrors(definitions: Field[], values: Values, catalog: Catalog): Errors {
@@ -35,7 +39,7 @@ export function nonPublicErrors(definitions: Field[], values: Values, catalog: C
   return errors
 }
 
-function SourceStatus({ source, label }: { source: Source; label: string }) {
+function SourceStatus({ source, label }: { source: Omit<Source, 'options'>; label: string }) {
   return <span className="source-status">{source.failed && <span className="field-error" role="alert">목록을 불러오지 못했습니다.</span>}
     <button type="button" className="button secondary compact" disabled={source.loading} onClick={source.reload} aria-label={`${label} 목록 새로고침`}>{source.loading ? '불러오는 중…' : '목록 새로고침'}</button></span>
 }
@@ -50,7 +54,7 @@ function Picker({ field, source, selected, set, error, errorId }: { field: Field
     {selected.length > 0 && <ol className="picked">{selected.map((id, index) => {
       const option = source.options.find(item => item.id === id); const blocked = !!field.publicOnly && !!option && !option.isPublic
       const name = option?.name || (source.loading ? `#${id} 확인 중…` : `현재 선택 #${id} · 목록에서 찾을 수 없음`)
-      return <li key={id}><b>{index + 1}</b>{option?.url && <img src={option.url} alt="" />}<span>{name}{blocked && <strong> — 저장하려면 제거해 주세요</strong>}</span><button type="button" className="button secondary compact" aria-label={`${name} 제거`} onClick={() => remove(id)}>제거</button></li>
+      return <li key={id}><b>{index + 1}</b><span>{name}{blocked && <strong> — 저장하려면 제거해 주세요</strong>}</span><button type="button" className="button secondary compact" aria-label={`${name} 제거`} onClick={() => remove(id)}>제거</button></li>
     })}</ol>}
     <div className="picker-tools">{available.length > 10 && <input type="search" value={query} placeholder="이름으로 찾기" aria-label={`${field.label} 검색`} onChange={event => setQuery(event.target.value)} onKeyDown={event => { if (event.key === 'Enter') event.preventDefault() }} />}<SourceStatus source={source} label={field.label} /></div>
     <div className="options">{shown.map(option => <label key={option.id} className="check"><input type="checkbox" checked={selected.includes(option.id)} disabled={full && !selected.includes(option.id)} onChange={event => event.target.checked ? set([...selected, option.id]) : remove(option.id)} />{option.name}</label>)}
@@ -59,30 +63,23 @@ function Picker({ field, source, selected, set, error, errorId }: { field: Field
   </fieldset>
 }
 
-function MediaSelect({ field, value, source, set, invalid }: { field: Field; value: string; source: Source; set: (value: string | null) => void; invalid: object }) {
-  const current = source.options.find(option => option.id === value)
-  return <><label>{field.label}<select value={value} {...invalid} onChange={event => set(event.target.value || null)}>
-    <option value="">이미지 없음</option>
-    {value && !current && <option value={value}>{source.loading ? `현재 선택 #${value} 확인 중…` : `현재 선택 #${value} · 목록에서 찾을 수 없음`}</option>}
-    {source.options.map(option => <option key={option.id} value={option.id}>{option.name}</option>)}
-  </select></label>{current?.url && <img className="field-image" src={current.url} alt="선택한 이미지 미리보기" />}
-    <div className="picker-tools"><a href="/admin/media" target="_blank" rel="noopener noreferrer">새 탭에서 이미지 올리기 ↗</a><SourceStatus source={source} label={field.label} /></div></>
-}
-
-export function Fields({ definitions, values, set, errors, catalog }: { definitions: Field[]; values: Values; set: (key: string, value: Value) => void; errors: Errors; catalog: Catalog }) {
-  return <>{definitions.map(field => {
+export function Fields({ definitions, values, set, errors, catalog, disabled, setPending }: { definitions: Field[]; values: Values; set: (key: string, value: Value | ((previous: Value) => Value)) => void; errors: Errors; catalog: Catalog; disabled: boolean; setPending: (key: string, count: number) => void }) {
+  const media: MediaSource = { items: catalog.images, loading: catalog.media.loading, failed: !!catalog.media.error, reload: catalog.media.reload, add: catalog.addImage }
+  const bodyImages = values.bodyImageIds
+  return <>{definitions.filter(field => field.type !== 'hidden').map(field => {
     const { key, label, max } = field; const type = field.type || 'text'; const value = values[key]; const error = errors[key]; const errorId = `error-${key}`
     const invalid = { 'data-invalid': !!error || undefined, 'aria-invalid': !!error || undefined, 'aria-describedby': error ? errorId : undefined }
     const text = typeof value === 'string' ? value : ''
+    const image = { field, source: media, error, errorId, status: <SourceStatus source={media} label={label} />, onPending: (count: number) => setPending(key, count) }
     let control: ReactNode
     if (type === 'checkbox') control = <label className="check"><input type="checkbox" checked={!!value} {...invalid} onChange={event => set(key, event.target.checked)} />{label}</label>
-    else if (type === 'members' || type === 'themes' || type === 'news' || type === 'images') control = <Picker field={field} source={sourceOf(catalog, type)} selected={Array.isArray(value) ? value : []} set={next => set(key, next)} error={error} errorId={errorId} />
-    else if (type === 'media') control = <MediaSelect field={field} value={text} source={sourceOf(catalog, 'media')} set={next => set(key, next)} invalid={invalid} />
+    else if (type === 'members' || type === 'themes' || type === 'news') control = <Picker field={field} source={sourceOf(catalog, type)} selected={Array.isArray(value) ? value : []} set={next => set(key, next)} error={error} errorId={errorId} />
+    else if (type === 'images') control = <ImagesField {...image} selected={Array.isArray(value) ? value : []} set={next => set(key, next)} hasCover={!!values.coverImageId} />
+    else if (type === 'media') control = <MediaField {...image} value={text} set={next => set(key, next)} automatic={key === 'coverImageId' && Array.isArray(bodyImages) ? bodyImages[0] : undefined} />
     else if (type === 'select') control = <label>{label}<select value={text} {...invalid} onChange={event => set(key, event.target.value)}>{field.options?.map(([id, name]) => <option key={id} value={id}>{name}</option>)}</select></label>
-    else if (type === 'markdown') control = <div className="markdown-editor"><label>{label}<textarea value={text} rows={12} maxLength={max} {...invalid} onChange={event => set(key, event.target.value)} /></label><section aria-label={`${label} 미리보기`}><h3>미리보기</h3><Markdown value={text} /></section></div>
+    else if (type === 'rich') control = <RichText label={label} value={typeof value === 'string' ? value : null} legacy={String(values[field.legacyKey!] || '')} max={max} disabled={disabled} invalid={!!error} errorId={error ? errorId : undefined} onChange={next => set(key, next)} />
     else if (type === 'textarea') control = <label>{label}<textarea value={text} rows={3} maxLength={max} aria-required={field.required} {...invalid} onChange={event => set(key, event.target.value)} /></label>
-    // A number input reports invalid text as empty; plain text keeps what was typed for the error message.
-    else control = <label>{label}<input value={text} type={type === 'csv' || type === 'number' ? 'text' : type} inputMode={type === 'number' ? 'numeric' : undefined} maxLength={max} aria-required={field.required} {...invalid} onChange={event => set(key, event.target.value)} /></label>
+    else control = <label>{label}<input value={text} type={type === 'csv' ? 'text' : type} maxLength={max} aria-required={field.required} {...invalid} onChange={event => set(key, event.target.value)} /></label>
     return <div className="field" key={key}>{control}{error && <p className="field-error" id={errorId}>{error}</p>}</div>
   })}</>
 }

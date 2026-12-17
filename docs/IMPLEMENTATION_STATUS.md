@@ -4,6 +4,8 @@
 
 ## 구현·검증 완료
 
+- 관리자 사용성 개선 완료: 화면 안 이미지 업로드, 메타데이터 입력 제거, 서식 편집기, 자동 뉴스 썸네일, 연구원·테마 순서 저장. 최신 프론트73건·백엔드43건 테스트 및 빌드 통과. 실제 Spring 브라우저 검증 후 MySQL에 V3 적용, 기존 계정·콘텐츠 13개 테이블 보존 확인. reviews/ADMIN_USABILITY_INTEGRATION.md 참고.
+
 - 공개 화면(영어): 메인, 연도·월별 뉴스 목록/상세, People/프로필, 연구 테마 목록/상세.
 - 관리자 화면(한국어): ID 로그인/초기 비밀번호 변경, 대시보드, 뉴스·연구원·테마 CRUD, 상태/삭제, 메인 편집·미리보기, 이미지 업로드/설명/삭제.
 - Spring Boot 4.2 / Java21 / Gradle9.4.1: JPA CRUD, Flyway, Spring Security, JDBC 세션, credentialVersion, CSRF, 버전 충돌, 이미지 참조와 S3/개발 저장소·정리 작업. 코드는 domain/global 구조로 나눴다(PROJECT_STRUCTURE.md).

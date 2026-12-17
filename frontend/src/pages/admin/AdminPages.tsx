@@ -48,7 +48,7 @@ export function Dashboard() {
 
 /** Page and filter live in the URL, and the route uses key={kind}, so lists never share state. */
 export function ContentList({ kind }: { kind: Kind }) {
-  const [params, setParams] = useSearchParams(); const page = pageNumber(params.get('page')); const status = params.get('status') || ''
+  const location = useLocation(); const [params, setParams] = useSearchParams(); const page = pageNumber(params.get('page')); const status = params.get('status') || ''
   const filter = kind === 'news' && Object.hasOwn(statusLabels, status) ? status : ''
   const [error, setError] = useState(''); const [busy, setBusy] = useState(false)
   const resource = useResource<Page<Row>>(`/admin/${kind}?page=${page}${filter && '&status=' + filter}`)
@@ -66,7 +66,7 @@ export function ContentList({ kind }: { kind: Kind }) {
   const remove = (row: Row) => { if (window.confirm(`${names[kind]} ‘${nameOf(row)}’ 항목을 삭제하시겠습니까? 삭제하면 관리자 목록과 상세에서도 볼 수 없습니다.`)) void run(`/admin/${kind}/${row.id}?version=${row.version}`, json('DELETE')) }
   const toggle = (row: Row) => void run(`/admin/news/${row.id}/status`, json('PATCH', { status: row.status === 'PUBLISHED' ? 'HIDDEN' : 'PUBLISHED', version: row.version }))
   const locked = busy || resource.loading; const data = resource.data
-  return <section className="admin-section"><div className="section-heading"><div><p className="eyebrow">CONTENT MANAGEMENT</p><h1>{names[kind]} 관리</h1></div><Link className="button" to={`/admin/${kind}/new`}>{names[kind]} 추가 ＋</Link></div>
+  return <section className="admin-section"><div className="section-heading"><div><p className="eyebrow">CONTENT MANAGEMENT</p><h1>{names[kind]} 관리</h1></div><div className="row-actions">{kind !== 'news' && <Link className="button secondary" to={`/admin/${kind}/order${location.search}`}>순서 변경</Link>}<Link className="button" to={`/admin/${kind}/new`}>{names[kind]} 추가 ＋</Link></div></div>
     {kind === 'news' && <label className="inline-filter">공개 상태<select value={filter} onChange={event => setParams(event.target.value ? { status: event.target.value } : {})}><option value="">전체 · 숨김 포함</option>{Object.entries(statusLabels).map(([key, value]) => <option key={key} value={key}>{value}</option>)}</select></label>}
     {error && <p className="error" role="alert">{error}</p>}<LoadState {...resource} retry={resource.reload} korean />
     {data && <><div className="admin-list">{data.items.map(row => <article key={row.id}><div><span className={'badge ' + (row.status || (row.isVisible ? 'PUBLISHED' : 'HIDDEN'))}>{row.status ? statusLabels[row.status] : row.isVisible ? '공개' : '숨김'}</span><h2><Link to={`/admin/${kind}/${row.id}`}>{nameOf(row)}</Link></h2>{row.issueMonth && <p className="muted">{row.issueMonth}</p>}</div>

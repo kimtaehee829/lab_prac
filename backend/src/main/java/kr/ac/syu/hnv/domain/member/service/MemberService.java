@@ -18,6 +18,9 @@ import kr.ac.syu.hnv.global.common.PageResponse;
 import kr.ac.syu.hnv.global.common.SearchParams;
 import kr.ac.syu.hnv.global.common.Texts;
 import kr.ac.syu.hnv.global.common.Versions;
+import kr.ac.syu.hnv.global.common.CatalogueOrder;
+import kr.ac.syu.hnv.global.common.OrderRequest;
+import kr.ac.syu.hnv.global.common.OrderResponse;
 import kr.ac.syu.hnv.global.exception.CustomException;
 
 import lombok.RequiredArgsConstructor;
@@ -41,6 +44,7 @@ public class MemberService {
     private final NewsRepository newsRepository;
     private final ContentFinder contentFinder;
     private final Clock clock;
+    private final CatalogueOrder catalogueOrder;
 
     /** 상태를 지정하지 않으면 현재 구성원만 보여준다. */
     @Transactional(readOnly = true)
@@ -83,15 +87,18 @@ public class MemberService {
     }
 
     public AdminMemberResponse create(MemberRequest request) {
+        catalogueOrder.lock("members");
         Versions.requireAbsentOnCreate(request.version());
         validate(request);
         Instant now = clock.instant();
-        Member member = memberRepository.save(
-                Member.create(request, contentFinder.reference(Media.class, request.photoId()), now));
-        return finish(member);
+        int last = request.sortOrder() == null ? catalogueOrder.lastPosition(Member.class, Member::getSortOrder) : request.sortOrder();
+        Member member = Member.create(request, contentFinder.reference(Media.class, request.photoId()), now);
+        member.reorder(last);
+        return finish(memberRepository.save(member));
     }
 
     public AdminMemberResponse update(String id, MemberRequest request) {
+        catalogueOrder.lock("members");
         Member member = contentFinder.findForUpdate(Member.class, id);
         member.requireVersion(request.version());
         validate(request);
@@ -100,9 +107,14 @@ public class MemberService {
     }
 
     public void delete(String id, long version) {
+        catalogueOrder.lock("members");
         Member member = contentFinder.findForUpdate(Member.class, id);
         member.requireVersion(version);
         member.markDeleted(clock.instant());
+    }
+
+    public OrderResponse reorder(OrderRequest request) {
+        return catalogueOrder.reorder("members", Member.class, request, Member::reorder);
     }
 
     private Stream<Member> search(MembershipStatus status, MemberRole role, String q) {

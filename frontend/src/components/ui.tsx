@@ -2,6 +2,7 @@ import { useEffect, useRef, type ReactNode } from 'react'
 import ReactMarkdown from 'react-markdown'
 import { Link } from 'react-router-dom'
 import { ApiError } from '../lib/api'
+import { isBlankHtml, sanitizeHtml } from '../lib/richText'
 import { errorText } from '../lib/messages'
 import { categoryLabels, monthLabel, type Member, type News, type Theme } from '../lib/types'
 export function LoadState({ data, loading, error, retry, korean = false }: { data?: unknown; loading: boolean; error?: Error; retry: () => void; korean?: boolean }) {
@@ -19,6 +20,11 @@ export function Modal({ title, onClose, children }: { title: string; onClose: ()
 }
 export function Markdown({ value }: { value: string }) {
   return <div className="prose"><ReactMarkdown skipHtml components={{ img: () => null, a: ({ href, children }) => href && /^https?:\/\//i.test(href) ? <a href={href} target="_blank" rel="noopener noreferrer">{children}</a> : <span>{children}</span> }}>{value}</ReactMarkdown></div>
+}
+/** Rich text when there is any, otherwise the Markdown written before it existed. Sanitized here as well as on the server. */
+export function RichContent({ html, markdown = '' }: { html?: string | null; markdown?: string | null }) {
+  if (isBlankHtml(html)) return <Markdown value={markdown || ''} />
+  return <div className="prose rich-content" dangerouslySetInnerHTML={{ __html: sanitizeHtml(html!) }} />
 }
 export function NewsCard({ item }: { item: News }) {
   return <article className="news-card"><Link to={'/news/' + item.id} className="card-cover" tabIndex={-1} aria-hidden="true">{item.coverImage ? <img src={item.coverImage.url} alt="" loading="lazy" /> : <span className="image-placeholder">HnV / RESEARCH NOTES</span>}</Link><div className="meta">{monthLabel(item.issueMonth)} <span>·</span> {categoryLabels[item.category] || item.category}</div><h3><Link to={'/news/' + item.id}>{item.title}</Link></h3><p>{item.summary}</p></article>

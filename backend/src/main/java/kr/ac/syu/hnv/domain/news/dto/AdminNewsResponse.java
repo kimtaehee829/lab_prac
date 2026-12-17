@@ -10,15 +10,16 @@ import java.time.Instant;
 import java.util.List;
 
 public record AdminNewsResponse(String id, String title, String summary, String issueMonth, NewsCategory category,
-                                String bodyMarkdown, NewsStatus status, MediaResponse coverImage, String coverImageId,
+                                String bodyMarkdown, String bodyHtml, NewsStatus status, MediaResponse coverImage, String coverImageId,
                                 List<String> bodyImageIds, List<String> memberIds, List<String> themeIds,
                                 Instant publishedAt, Instant updatedAt, long version) {
 
     public static AdminNewsResponse from(News news) {
-        MediaResponse coverImage = MediaResponse.from(news.getCoverImage());
+        MediaResponse explicitCover = MediaResponse.from(news.getCoverImage());
+        MediaResponse coverImage = MediaResponse.from(news.getEffectiveCoverImage());
         return new AdminNewsResponse(news.getId().toString(), news.getTitle(), news.getSummary(), news.getIssueMonth(),
-                news.getCategory(), news.getBodyMarkdown(), news.getStatus(), coverImage,
-                coverImage == null ? null : coverImage.id(), LiveIds.of(news.getBodyImages()),
+                news.getCategory(), news.getBodyMarkdown(), news.getBodyHtml(), news.getStatus(), coverImage,
+                explicitCover == null ? null : explicitCover.id(), LiveIds.of(news.getBodyImages()),
                 LiveIds.of(news.getMembers()), LiveIds.of(news.getThemes()), news.getPublishedAt(),
                 news.getUpdatedAt(), news.getVersion());
     }

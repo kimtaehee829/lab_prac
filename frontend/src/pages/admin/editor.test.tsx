@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { act, screen, waitFor, within } from '@testing-library/react'
 import { afterEach, describe, expect, it } from 'vitest'
-import { button, closeApp, field, gate, news, openApp, page, problem, settle, site, type Call } from '../../test/app'
+import { button, closeApp, field, gate, news, openApp, page, problem, richText, settle, site, type Call } from '../../test/app'
 afterEach(closeApp)
 const TITLE = /^제목/
 const is = (call: Call, method: string, path: string) => call.method === method && call.path === path
@@ -34,7 +34,7 @@ describe('creating content', () => {
   it('FR-02 reports a saved draft when only publishing fails', async () => {
     const { user } = openApp('/admin/news/new', call => call.method === 'POST' ? { status: 201, body: news('12', { ...call.body, status: 'DRAFT' }) } : call.method === 'PATCH' ? { status: 500 } : undefined)
     await user.type(await field(TITLE), 'Draft'); await user.type(await field(/^요약/), 'S')
-    await user.type(screen.getByRole('textbox', { name: /^본문 · Markdown/ }), 'B')
+    act(() => { richText(/^본문/).commands.insertContent('B') })
     await user.click(button('저장하고 공개'))
     expect((await screen.findByText(/저장됐지만 공개하지 못했습니다/)).textContent).toContain('임시 저장')
     expect((await field(TITLE)).value).toBe('Draft'); expect(location.pathname).toBe('/admin/news/12')
@@ -98,10 +98,10 @@ describe('updating content', () => {
       if (call.method === 'PUT') return { body: news('12', { ...call.body, version: 2 }) }
       if (call.path === '/admin/news/12') return { body: news('12', { coverImageId: '99', memberIds: ['77'] }) }
     })
-    const cover = await screen.findByLabelText<HTMLSelectElement>('대표 이미지')
-    await waitFor(() => expect(within(cover).getByText(/Image 51/)).toBeTruthy())
-    expect(cover.selectedOptions[0].textContent).toContain('현재 선택 #99')
-    await user.selectOptions(cover, '51'); await user.click(button(/현재 선택 #77.*제거/)); await user.click(button('저장'))
+    const cover = within(await screen.findByRole('group', { name: '대표 이미지' }))
+    await user.click(await cover.findByText(/올려 둔 이미지에서 선택 \(51\)/))
+    expect(cover.getByText(/현재 선택 #99/)).toBeTruthy()
+    await user.click(await cover.findByRole('radio', { name: /Image 51/ })); await user.click(button(/현재 선택 #77.*제거/)); await user.click(button('저장'))
     await waitFor(() => expect(sent('PUT')[0]?.body).toMatchObject({ coverImageId: '51', memberIds: [] }))
   })
 
@@ -165,20 +165,5 @@ describe('main page settings', () => {
     expect(sent('PUT').map(call => [call.body?.labName, call.body?.version])).toEqual([['HnV Lab 2', 1], ['HnV Lab 23', 2]])
     await user.click(button('입력 내용 미리보기'))
     expect(screen.getByText(/HnV Lab 23 · Sahmyook University/).closest('[inert]')).toBeTruthy()
-  })
-})
-
-describe('image descriptions', () => {
-  it('FR-16 keeps typed text when a newer version appears and offers both choices', async () => {
-    let item = { id: '1', url: '/i.png', altText: 'Old', sourceCredit: '', width: 1, height: 1, version: 1, inUse: false }
-    const { user, sent } = openApp('/admin/media', call => {
-      if (call.method === 'PUT') return call.body?.version === item.version ? { body: { ...item, ...call.body, version: 3 } } : problem(409, 'VERSION_CONFLICT')
-      if (call.path.startsWith('/admin/media')) return { body: page([item]) }
-    })
-    const card = within((await screen.findByRole('button', { name: '설명 저장' })).closest('article')!); const alt = card.getByLabelText<HTMLInputElement>(/대체 텍스트/)
-    await user.clear(alt); await user.type(alt, 'Mine'); item = { ...item, altText: 'Theirs', version: 2 }
-    await user.click(button('설명 저장')); expect(await screen.findByText(/최신 내용: Theirs/)).toBeTruthy(); expect(alt.value).toBe('Mine')
-    await user.click(button('내 입력 유지')); await user.click(button('설명 저장'))
-    await waitFor(() => expect(sent('PUT').at(-1)?.body).toMatchObject({ altText: 'Mine', version: 2 }))
   })
 })

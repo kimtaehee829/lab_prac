@@ -7,6 +7,7 @@ import kr.ac.syu.hnv.domain.news.dto.NewsRequest;
 import kr.ac.syu.hnv.domain.theme.entity.Theme;
 import kr.ac.syu.hnv.global.common.BaseEntity;
 import kr.ac.syu.hnv.global.common.Texts;
+import kr.ac.syu.hnv.global.common.RichText;
 import kr.ac.syu.hnv.global.exception.CustomException;
 import kr.ac.syu.hnv.global.exception.ErrorCode;
 
@@ -57,6 +58,9 @@ public class News extends BaseEntity {
     @Column(nullable = false, columnDefinition = "MEDIUMTEXT")
     private String bodyMarkdown = "";
 
+    @Column(columnDefinition = "MEDIUMTEXT")
+    private String bodyHtml;
+
     @Enumerated(EnumType.STRING)
     @Column(nullable = false, length = 20)
     private NewsStatus status = NewsStatus.DRAFT;
@@ -106,6 +110,7 @@ public class News extends BaseEntity {
         issueMonth = request.issueMonth();
         category = request.category();
         bodyMarkdown = Texts.orEmpty(request.bodyMarkdown());
+        bodyHtml = RichText.sanitize(request.bodyHtml(), 50000);
         coverImage = references.coverImage();
         replace(bodyImages, references.bodyImages());
         replace(members, references.members());
@@ -137,9 +142,14 @@ public class News extends BaseEntity {
         return isLive() && status == NewsStatus.PUBLISHED;
     }
 
+    public Media getEffectiveCoverImage() {
+        if (coverImage != null && coverImage.isLive()) return coverImage;
+        return bodyImages.stream().filter(Media::isLive).findFirst().orElse(null);
+    }
+
     private void requirePublishable() {
-        if (Texts.isBlank(summary) || Texts.isBlank(bodyMarkdown)) {
-            throw CustomException.invalid("Publishing requires summary and bodyMarkdown.");
+        if (Texts.isBlank(summary) || !RichText.hasMeaningfulText(bodyHtml, bodyMarkdown)) {
+            throw CustomException.invalid("Publishing requires summary and meaningful body text (HTML or Markdown).");
         }
     }
 

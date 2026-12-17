@@ -14,8 +14,10 @@ import kr.ac.syu.hnv.domain.theme.repository.ThemeRepository;
 import kr.ac.syu.hnv.global.common.ContentFinder;
 import kr.ac.syu.hnv.global.common.PageResponse;
 import kr.ac.syu.hnv.global.common.SearchParams;
-import kr.ac.syu.hnv.global.common.Texts;
 import kr.ac.syu.hnv.global.common.Versions;
+import kr.ac.syu.hnv.global.common.CatalogueOrder;
+import kr.ac.syu.hnv.global.common.OrderRequest;
+import kr.ac.syu.hnv.global.common.OrderResponse;
 import kr.ac.syu.hnv.global.exception.CustomException;
 
 import lombok.RequiredArgsConstructor;
@@ -37,6 +39,7 @@ public class ThemeService {
     private final NewsRepository newsRepository;
     private final ContentFinder contentFinder;
     private final Clock clock;
+    private final CatalogueOrder catalogueOrder;
 
     @Transactional(readOnly = true)
     public PageResponse<ThemeResponse> searchPublic(String q, int page, int size) {
@@ -71,18 +74,21 @@ public class ThemeService {
     }
 
     public AdminThemeDetailResponse create(ThemeRequest request) {
+        catalogueOrder.lock("themes");
         Versions.requireAbsentOnCreate(request.version());
-        validate(request);
+        int last = request.sortOrder() == null ? catalogueOrder.lastPosition(Theme.class, Theme::getSortOrder) : request.sortOrder();
         Media image = contentFinder.reference(Media.class, request.imageId());
         List<Member> members = contentFinder.references(Member.class, request.memberIds());
-        return finish(themeRepository.save(Theme.create(request, image, members, clock.instant())));
+        Theme theme = Theme.create(request, image, members, clock.instant());
+        theme.reorder(last);
+        return finish(themeRepository.save(theme));
     }
 
     /** 잠금 순서: 테마 → 이미지 → 연구원. */
     public AdminThemeDetailResponse update(String id, ThemeRequest request) {
+        catalogueOrder.lock("themes");
         Theme theme = contentFinder.findForUpdate(Theme.class, id);
         theme.requireVersion(request.version());
-        validate(request);
         Media image = contentFinder.reference(Media.class, request.imageId());
         List<Member> members = contentFinder.references(Member.class, request.memberIds());
         theme.update(request, image, members);
@@ -90,9 +96,14 @@ public class ThemeService {
     }
 
     public void delete(String id, long version) {
+        catalogueOrder.lock("themes");
         Theme theme = contentFinder.findForUpdate(Theme.class, id);
         theme.requireVersion(version);
         theme.markDeleted(clock.instant());
+    }
+
+    public OrderResponse reorder(OrderRequest request) {
+        return catalogueOrder.reorder("themes", Theme.class, request, Theme::reorder);
     }
 
     private Stream<Theme> search(String q) {
@@ -100,12 +111,6 @@ public class ThemeService {
         return themeRepository.findAllByDeletedAtIsNull().stream()
                 .filter(theme -> SearchParams.matches(keyword, theme.getTitle(), theme.getSummary()))
                 .sorted(Theme.DISPLAY_ORDER);
-    }
-
-    private static void validate(ThemeRequest request) {
-        if (request.isVisible() && (Texts.isBlank(request.summary()) || Texts.isBlank(request.descriptionMarkdown()))) {
-            throw CustomException.invalid("A visible theme requires summary and descriptionMarkdown.");
-        }
     }
 
     private AdminThemeDetailResponse finish(Theme theme) {

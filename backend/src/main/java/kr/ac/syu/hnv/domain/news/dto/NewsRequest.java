@@ -15,6 +15,7 @@ public record NewsRequest(
         @NotBlank String issueMonth,
         @NotNull NewsCategory category,
         @Size(max = 50000) String bodyMarkdown,
+        @Size(max = 200000) String bodyHtml,
         String coverImageId,
         @Size(max = 20) List<String> bodyImageIds,
         @Size(max = 100) List<String> memberIds,

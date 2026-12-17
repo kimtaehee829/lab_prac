@@ -2,11 +2,16 @@
 import { cleanup, render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { StrictMode } from 'react'
+import type { Editor } from '@tiptap/react'
 import { vi } from 'vitest'
 import App from '../app/App'
+// Loaded up front so that the first test does not also wait for the lazy pages.
+import '../pages/admin/ContentEditor'
+import '../pages/admin/OrderEditor'
+import '../pages/admin/SiteEditor'
 import type { News } from '../lib/types'
 
-export type Call = { method: string; path: string; body?: Record<string, unknown> }
+export type Call = { method: string; path: string; body?: Record<string, unknown>; form?: FormData }
 export type Reply = { status?: number; body?: unknown; wait?: Promise<void> }
 type Handler = (call: Call) => Reply | undefined
 export const admin = { id: '1', loginId: 'admin', role: 'ADMIN', requiresPasswordChange: false }
@@ -22,13 +27,15 @@ export function openApp(path: string, handler: Handler) {
   vi.stubGlobal('fetch', async (input: string, options: RequestInit = {}) => {
     const path = input.replace('/api/v1', '')
     if (path === '/auth/csrf') return Response.json({ token: 'token', headerName: 'X-CSRF-TOKEN' })
-    const call: Call = { method: options.method || 'GET', path, body: typeof options.body === 'string' ? JSON.parse(options.body) : undefined }
+    const call: Call = { method: options.method || 'GET', path, body: typeof options.body === 'string' ? JSON.parse(options.body) : undefined, form: options.body instanceof FormData ? options.body : undefined }
     calls.push(call)
     const reply = handler(call) ?? (path === '/auth/me' ? { body: admin } : { body: page([]) })
     await reply.wait
     return reply.status === 204 ? new Response(null, { status: 204 }) : Response.json(reply.body ?? {}, { status: reply.status || 200 })
   })
   window.scrollTo = () => {}
+  // jsdom has no layout; the text editor asks for the cursor position when it scrolls to it.
+  Range.prototype.getClientRects = () => [] as unknown as DOMRectList; Range.prototype.getBoundingClientRect = () => new DOMRect()
   window.history.replaceState(null, '', path)
   render(<StrictMode><App /></StrictMode>)
   return { calls, user: userEvent.setup(), sent: (method: string) => calls.filter(call => call.method === method) }
@@ -38,3 +45,5 @@ export const field = (name: RegExp | string) => screen.findByLabelText<HTMLInput
 export const button = (name: RegExp | string) => screen.getByRole<HTMLButtonElement>('button', { name })
 /** Lets already resolved responses reach the page. */
 export const settle = () => new Promise<void>(resolve => setTimeout(resolve, 30))
+/** The editor behind a rich text field. jsdom has no layout, so tests change its text through the library. */
+export const richText = (name: RegExp | string) => (screen.getByRole('textbox', { name }) as HTMLElement & { editor: Editor }).editor

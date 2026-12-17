@@ -1,29 +1,35 @@
 import { categories, categoriesKo, currentMonth, isMonth, rolesKo, type Status } from '../../lib/types'
 import type { FieldError } from '../../lib/api'
+import { isBlankHtml, markdownToHtml, textOf } from '../../lib/richText'
 
 export type Row = Record<string, unknown> & { id: string; version: number; status?: Status; isVisible?: boolean; title?: string; nameKo?: string; issueMonth?: string; updatedAt?: string }
-/** Form state. Numbers and comma lists stay text while editing, so they can be cleared and retyped. */
+/** Form state. Comma lists stay text while editing, so they can be cleared and retyped. */
 export type Value = string | boolean | string[] | null
 export type Values = Record<string, Value>
 export type Kind = 'news' | 'members' | 'themes'
 export type PickerType = 'members' | 'themes' | 'news' | 'images'
 export type Field = {
   key: string; label: string; required?: boolean; max?: number; maxItems?: number; options?: [string, string][]
-  type?: 'text' | 'textarea' | 'markdown' | 'select' | 'checkbox' | 'number' | 'month' | 'email' | 'url' | 'csv' | 'media' | PickerType
+  type?: 'text' | 'textarea' | 'rich' | 'hidden' | 'select' | 'checkbox' | 'month' | 'email' | 'url' | 'csv' | 'media' | PickerType
   /** Only items that are currently public may be linked. */
   publicOnly?: boolean
+  /** Rich text only: the `hidden` field holding Markdown written before rich text existed. A `null` value means it is still unedited. */
+  legacyKey?: string
+  /** Rich text only: longest HTML the server accepts; `max` counts visible characters. */
+  maxHtml?: number
 }
 export type Errors = Record<string, string>
 
 export const names: Record<Kind, string> = { news: '뉴스', members: '연구원', themes: '연구 테마' }
-const common: Field[] = [{ key: 'sortOrder', label: '표시 순서 (0~9999)', type: 'number' }, { key: 'isVisible', label: '공개', type: 'checkbox' }]
+const common: Field[] = [{ key: 'isVisible', label: '공개', type: 'checkbox' }]
 export const fields: Record<Kind, Field[]> = {
   news: [
     { key: 'title', label: '제목 (공개용 영어)', required: true, max: 150 },
     { key: 'summary', label: '요약 (공개용 영어) · 공개 시 필수', type: 'textarea', max: 300 },
     { key: 'issueMonth', label: '발행 월 (YYYY-MM)', type: 'month', required: true },
     { key: 'category', label: '분류', type: 'select', options: categories.map(value => [value, categoriesKo[value]]) },
-    { key: 'bodyMarkdown', label: '본문 · Markdown (공개용 영어) · 공개 시 필수', type: 'markdown', max: 50000 },
+    { key: 'bodyHtml', label: '본문 (공개용 영어) · 공개 시 필수', type: 'rich', max: 50000, maxHtml: 200000, legacyKey: 'bodyMarkdown' },
+    { key: 'bodyMarkdown', label: '이전 본문', type: 'hidden' },
     { key: 'coverImageId', label: '대표 이미지', type: 'media' },
     { key: 'bodyImageIds', label: '본문 이미지', type: 'images', maxItems: 20 },
     { key: 'memberIds', label: '관련 연구원', type: 'members', maxItems: 100 },
@@ -47,7 +53,8 @@ export const fields: Record<Kind, Field[]> = {
   themes: [
     { key: 'title', label: '제목 (공개용 영어)', required: true, max: 100 },
     { key: 'summary', label: '한 줄 설명 (공개용 영어) · 공개 시 필수', type: 'textarea', max: 300 },
-    { key: 'descriptionMarkdown', label: '상세 소개 · Markdown (공개용 영어) · 공개 시 필수', type: 'markdown', max: 20000 },
+    { key: 'descriptionHtml', label: '상세 소개 (공개용 영어) · 공개 시 필수', type: 'rich', max: 20000, maxHtml: 80000, legacyKey: 'descriptionMarkdown' },
+    { key: 'descriptionMarkdown', label: '이전 상세 소개', type: 'hidden' },
     { key: 'imageId', label: '대표 이미지', type: 'media' },
     { key: 'memberIds', label: '참여 연구원', type: 'members', maxItems: 100 },
     ...common,
@@ -59,30 +66,34 @@ export const siteFields: Field[] = [
   { key: 'headline', label: '메인 제목 (공개용 영어)', required: true, max: 150 },
   { key: 'introduction', label: '소개 (공개용 영어)', type: 'textarea', required: true, max: 3000 },
   { key: 'heroImageId', label: '대표 이미지', type: 'media' },
-  { key: 'heroImageAlt', label: '대표 이미지 대체 텍스트 (영어) · 비우면 이미지에 저장된 설명 사용', max: 300 },
+  { key: 'heroImageAlt', label: '이전 대표 이미지 설명', type: 'hidden' },
   { key: 'featuredThemeIds', label: '추천 연구 테마', type: 'themes', maxItems: 3, publicOnly: true },
   { key: 'featuredNewsIds', label: '추천 뉴스', type: 'news', maxItems: 3, publicOnly: true },
 ]
 const publicRequired: Record<Kind, Record<string, string>> = {
-  news: { summary: '공개하려면 요약을 입력해 주세요.', bodyMarkdown: '공개하려면 본문을 입력해 주세요.' },
+  news: { summary: '공개하려면 요약을 입력해 주세요.', bodyHtml: '공개하려면 본문을 입력해 주세요.' },
   members: { nameEn: '공개하려면 영문 이름을 입력해 주세요.' },
-  themes: { summary: '공개하려면 한 줄 설명을 입력해 주세요.', descriptionMarkdown: '공개하려면 상세 소개를 입력해 주세요.' },
+  themes: { summary: '공개하려면 한 줄 설명을 입력해 주세요.', descriptionHtml: '공개하려면 상세 소개를 입력해 주세요.' },
 }
 const isList = (field: Field) => ['members', 'themes', 'news', 'images'].includes(field.type || '')
 const emptyValue = (field: Field): Value => isList(field) ? [] : field.type === 'checkbox' ? false : field.type === 'media' ? null : ''
 
 export function defaults(kind: Kind): Values {
-  const initial: Values = { issueMonth: currentMonth(), category: 'RESEARCH', role: 'MS', membershipStatus: 'CURRENT', sortOrder: '0' }
+  const initial: Values = { issueMonth: currentMonth(), category: 'RESEARCH', role: 'MS', membershipStatus: 'CURRENT' }
   return Object.fromEntries(fields[kind].map(field => [field.key, initial[field.key] ?? emptyValue(field)]))
 }
 /** Maps a server object to form values. A field missing from the response keeps its `fallback`. */
 export function toValues(definitions: Field[], row: Record<string, unknown>, fallback: Values): Values {
   return Object.fromEntries(definitions.map(field => {
     const value = row[field.key]
+    if (field.legacyKey) {
+      const html = value === undefined ? fallback[field.key] : value; const legacy = row[field.legacyKey] ?? fallback[field.legacyKey]
+      return [field.key, !isBlankHtml(html) ? html as string : String(legacy || '').trim() ? null : '']
+    }
     if (value === undefined) return [field.key, fallback[field.key] ?? emptyValue(field)]
     if (value === null) return [field.key, emptyValue(field)]
     if (field.type === 'csv' && Array.isArray(value)) return [field.key, value.join(', ')]
-    return [field.key, field.type === 'number' ? String(value) : value as Value]
+    return [field.key, value as Value]
   }))
 }
 const keywords = (value: Value) => String(value || '').split(',').map(item => item.trim()).filter(Boolean)
@@ -90,11 +101,15 @@ export function toPayload(definitions: Field[], values: Values): Record<string, 
   return Object.fromEntries(definitions.map(field => {
     const value = values[field.key]
     if (field.type === 'csv') return [field.key, keywords(value)]
-    if (field.type === 'number') return [field.key, Number(value)]
+    if (field.legacyKey) return [field.key, value || null]
+    // Cleared rich text must not let the older Markdown reappear on the public site.
+    if (field.type === 'hidden' && definitions.some(item => item.legacyKey === field.key && values[item.key] === '')) return [field.key, '']
     if (field.type === 'url' || field.type === 'email') return [field.key, String(value || '').trim() || null]
     return [field.key, value]
   }))
 }
+/** What a rich field currently shows, whichever format it is stored in. */
+export const richValue = (field: Field, values: Values) => String(values[field.key] ?? markdownToHtml(String(values[field.legacyKey!] || '')))
 export const sameValues = (a: Values, b: Values) => JSON.stringify(a) === JSON.stringify(b)
 
 function urlError(key: string, value: string) {
@@ -105,11 +120,11 @@ function urlError(key: string, value: string) {
 }
 function fieldError(field: Field, value: Value): string | undefined {
   if (Array.isArray(value)) return field.maxItems && value.length > field.maxItems ? `최대 ${field.maxItems}개까지 선택할 수 있습니다.` : undefined
-  if (typeof value !== 'string') return
+  if (typeof value !== 'string' || field.type === 'hidden') return
+  if (field.type === 'rich') return field.max && textOf(value).length > field.max ? `${field.max.toLocaleString('ko-KR')}자 이하로 입력해 주세요.` : field.maxHtml && value.length > field.maxHtml ? '서식이 너무 많아 저장할 수 없습니다. 서식이나 글을 줄여 주세요.' : undefined
   const text = value.trim()
   if (field.required && !text) return '필수 입력 항목입니다.'
   if (field.max && value.length > field.max) return `${field.max}자 이하로 입력해 주세요.`
-  if (field.type === 'number') return /^\d{1,4}$/.test(text) ? undefined : '0~9999 사이의 정수를 입력해 주세요.'
   if (field.type === 'csv') {
     const list = keywords(value)
     return list.length > 10 ? '연구 키워드는 최대 10개입니다.' : list.some(item => item.length > 50) ? '연구 키워드는 각각 50자 이하여야 합니다.' : undefined
@@ -123,7 +138,7 @@ function fieldError(field: Field, value: Value): string | undefined {
 export function validate(definitions: Field[], values: Values, publicKind?: Kind): Errors {
   const errors: Errors = {}
   for (const field of definitions) {
-    const missing = publicKind && !String(values[field.key] || '').trim() ? publicRequired[publicKind][field.key] : undefined
+    const missing = publicKind && !String(values[field.key] || (values[field.key] === null && field.legacyKey && values[field.legacyKey]) || '').trim() ? publicRequired[publicKind][field.key] : undefined
     const message = fieldError(field, values[field.key]) || missing
     if (message) errors[field.key] = message
   }
@@ -133,8 +148,9 @@ export function validate(definitions: Field[], values: Values, publicKind?: Kind
 export function serverErrors(definitions: Field[], list: FieldError[]): Errors {
   const errors: Errors = {}
   for (const { field: path, message } of list) {
-    const [, key, index] = /^([^.[]+)(?:\[(\d+)\])?/.exec(path) || []
-    if (!key || errors[key] || !definitions.some(field => field.key === key)) continue
+    const [, name, index] = /^([^.[]+)(?:\[(\d+)\])?/.exec(path) || []
+    const key = definitions.find(field => field.legacyKey === name)?.key ?? name
+    if (!key || errors[key] || !definitions.some(field => field.key === key && field.type !== 'hidden')) continue
     errors[key] = `${index === undefined ? '' : `${Number(index) + 1}번째 항목: `}서버가 이 값을 받지 않았습니다. (${message})`
   }
   return errors
