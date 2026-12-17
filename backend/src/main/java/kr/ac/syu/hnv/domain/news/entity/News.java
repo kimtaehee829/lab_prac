@@ -31,6 +31,8 @@ import java.time.Instant;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
+import java.util.Map;
+import java.util.stream.Collectors;
 
 @Entity
 @Getter
@@ -118,7 +120,7 @@ public class News extends BaseEntity {
         issueMonth = request.issueMonth();
         category = request.category();
         bodyMarkdown = Texts.orEmpty(request.bodyMarkdown());
-        bodyHtml = RichText.sanitize(request.bodyHtml(), 50000, references.managedImageUrls());
+        bodyHtml = RichText.sanitize(request.bodyHtml(), 50000, references.managedImageIds());
         coverImage = references.coverImage();
         replace(bodyImages, references.bodyImages());
         replace(members, references.members());
@@ -148,6 +150,13 @@ public class News extends BaseEntity {
     /** 방문자에게 보여도 되는지. */
     public boolean isPublic() {
         return isLive() && status == NewsStatus.PUBLISHED;
+    }
+
+    /** Body HTML with the current address of each image; the stored HTML keeps only media ids. */
+    public String getRenderedBodyHtml() {
+        Map<String, String> urls = bodyImages.stream().filter(Media::isLive)
+                .collect(Collectors.toMap(media -> media.getId().toString(), Media::getUrl, (a, b) -> a));
+        return RichText.withImageUrls(bodyHtml, urls);
     }
 
     public Media getEffectiveCoverImage() {

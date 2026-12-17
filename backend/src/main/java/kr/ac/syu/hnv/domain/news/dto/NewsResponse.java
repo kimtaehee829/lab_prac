@@ -12,7 +12,7 @@ public record NewsResponse(String id, String title, String summary, String issue
 
     public static NewsResponse from(News news) {
         return new NewsResponse(news.getId().toString(), news.getTitle(), news.getSummary(), news.getIssueMonth(),
-                news.getCategory(), news.getBodyMarkdown(), news.getBodyHtml(), MediaResponse.from(news.getEffectiveCoverImage()),
+                news.getCategory(), news.getBodyMarkdown(), news.getRenderedBodyHtml(), MediaResponse.from(news.getEffectiveCoverImage()),
                 news.getPublishedAt(), news.getVersion());
     }
 }

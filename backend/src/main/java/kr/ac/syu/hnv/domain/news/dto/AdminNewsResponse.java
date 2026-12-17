@@ -18,7 +18,7 @@ public record AdminNewsResponse(String id, String title, String summary, String 
         MediaResponse explicitCover = MediaResponse.from(news.getCoverImage());
         MediaResponse coverImage = MediaResponse.from(news.getEffectiveCoverImage());
         return new AdminNewsResponse(news.getId().toString(), news.getTitle(), news.getSummary(), news.getIssueMonth(),
-                news.getCategory(), news.getBodyMarkdown(), news.getBodyHtml(), news.getStatus(), coverImage,
+                news.getCategory(), news.getBodyMarkdown(), news.getRenderedBodyHtml(), news.getStatus(), coverImage,
                 explicitCover == null ? null : explicitCover.id(), LiveIds.of(news.getBodyImages()),
                 LiveIds.of(news.getMembers()), LiveIds.of(news.getThemes()), news.getPublishedAt(),
                 news.getUpdatedAt(), news.getVersion());
