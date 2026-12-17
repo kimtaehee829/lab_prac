@@ -1,0 +1,243 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 900" width="1600" height="900" role="img" aria-labelledby="lab-hero-title lab-hero-desc">
+  <title id="lab-hero-title">Abstract computer vision and deep learning visual</title>
+  <desc id="lab-hero-desc">Geometric vector illustration representing image framing, layered feature grids, and neural node connections in off-white, slate, navy, and restrained teal without shadows or text.</desc>
+
+  <!-- Base neutral canvas -->
+  <rect x="0" y="0" width="1600" height="900" fill="#F8FAFC"/>
+
+  <!-- Subtle architectural coordinate grid -->
+  <g stroke="#E2E8F0" stroke-width="1" fill="none">
+    <line x1="160" y1="64" x2="160" y2="836"/>
+    <line x1="320" y1="64" x2="320" y2="836"/>
+    <line x1="480" y1="64" x2="480" y2="836"/>
+    <line x1="640" y1="64" x2="640" y2="836"/>
+    <line x1="800" y1="64" x2="800" y2="836"/>
+    <line x1="960" y1="64" x2="960" y2="836"/>
+    <line x1="1120" y1="64" x2="1120" y2="836"/>
+    <line x1="1280" y1="64" x2="1280" y2="836"/>
+    <line x1="1440" y1="64" x2="1440" y2="836"/>
+
+    <line x1="64" y1="150" x2="1536" y2="150"/>
+    <line x1="64" y1="300" x2="1536" y2="300"/>
+    <line x1="64" y1="450" x2="1536" y2="450"/>
+    <line x1="64" y1="600" x2="1536" y2="600"/>
+    <line x1="64" y1="750" x2="1536" y2="750"/>
+  </g>
+
+  <!-- Outer hairline border and subtle corner ticks -->
+  <rect x="64" y="64" width="1472" height="772" rx="16" fill="none" stroke="#CBD5E1" stroke-width="1.5"/>
+  <g stroke="#94A3B8" stroke-width="2" fill="none">
+    <path d="M 96 120 L 96 96 L 120 96"/>
+    <path d="M 1480 96 L 1504 96 L 1504 120"/>
+    <path d="M 96 780 L 96 804 L 120 804"/>
+    <path d="M 1480 804 L 1504 804 L 1504 780"/>
+  </g>
+
+  <!-- Horizontal pipeline connector guides (aligned precisely to layer edges) -->
+  <g stroke="#CBD5E1" stroke-width="1.5" fill="none">
+    <line x1="560" y1="330" x2="648" y2="330"/>
+    <line x1="560" y1="450" x2="648" y2="450"/>
+    <line x1="560" y1="560" x2="696" y2="560"/>
+
+    <line x1="944" y1="330" x2="1084" y2="330"/>
+    <line x1="992" y1="450" x2="1084" y2="450"/>
+    <line x1="992" y1="570" x2="1084" y2="570"/>
+  </g>
+  <g fill="#94A3B8">
+    <circle cx="604" cy="330" r="3.5"/>
+    <circle cx="604" cy="450" r="3.5"/>
+    <circle cx="628" cy="560" r="3.5"/>
+    <circle cx="1014" cy="330" r="3.5"/>
+    <circle cx="1038" cy="450" r="3.5"/>
+    <circle cx="1038" cy="570" r="3.5"/>
+  </g>
+
+  <!-- ZONE 1 (Left): Spatial Vision Input & Multi-scale Framing -->
+  <g id="vision-input-zone">
+    <!-- Rear neutral frame -->
+    <rect x="136" y="210" width="384" height="440" rx="12" fill="#F1F5F9" stroke="#CBD5E1" stroke-width="1.5"/>
+    <!-- Foreground viewport card -->
+    <rect x="176" y="250" width="384" height="440" rx="12" fill="#FFFFFF" stroke="#94A3B8" stroke-width="1.5"/>
+
+    <!-- Abstract spatial viewport (exact 5x5 grid: 5*64=320, 5*72=360) -->
+    <rect x="208" y="290" width="320" height="360" rx="8" fill="#F8FAFC" stroke="#E2E8F0" stroke-width="1.5"/>
+    <!-- Subtle patch grid inside viewport -->
+    <g stroke="#E2E8F0" stroke-width="1" fill="none">
+      <line x1="272" y1="290" x2="272" y2="650"/>
+      <line x1="336" y1="290" x2="336" y2="650"/>
+      <line x1="400" y1="290" x2="400" y2="650"/>
+      <line x1="464" y1="290" x2="464" y2="650"/>
+      <line x1="208" y1="362" x2="528" y2="362"/>
+      <line x1="208" y1="434" x2="528" y2="434"/>
+      <line x1="208" y1="506" x2="528" y2="506"/>
+      <line x1="208" y1="578" x2="528" y2="578"/>
+    </g>
+
+    <!-- Abstract geometric forms (purely non-representational shapes) -->
+    <circle cx="336" cy="434" r="74" fill="#E2E8F0"/>
+    <path d="M 224 636 L 318 488 L 404 596 L 456 524 L 512 636 Z" fill="#CBD5E1"/>
+    <circle cx="442" cy="382" r="26" fill="#14243A"/>
+
+    <!-- Primary detection / attention bounding frame (Navy) -->
+    <rect x="248" y="340" width="176" height="188" rx="4" fill="none" stroke="#14243A" stroke-width="2"/>
+    <g stroke="#14243A" stroke-width="3.5" fill="none" stroke-linecap="square">
+      <path d="M 248 362 L 248 340 L 270 340"/>
+      <path d="M 402 340 L 424 340 L 424 362"/>
+      <path d="M 248 506 L 248 528 L 270 528"/>
+      <path d="M 402 528 L 424 528 L 424 506"/>
+    </g>
+
+    <!-- Secondary focused ROI patch (Restrained Teal accent) -->
+    <rect x="384" y="324" width="116" height="116" rx="4" fill="#CCFBF1" fill-opacity="0.35" stroke="#0F766E" stroke-width="2"/>
+    <g stroke="#0F766E" stroke-width="3" fill="none" stroke-linecap="square">
+      <path d="M 384 342 L 384 324 L 402 324"/>
+      <path d="M 482 324 L 500 324 L 500 342"/>
+      <path d="M 384 422 L 384 440 L 402 440"/>
+      <path d="M 482 440 L 500 440 L 500 422"/>
+    </g>
+    <!-- High-contrast center registration reticle inside focal node -->
+    <g stroke="#CCFBF1" stroke-width="2" fill="none" stroke-linecap="round">
+      <line x1="436" y1="382" x2="448" y2="382"/>
+      <line x1="442" y1="376" x2="442" y2="388"/>
+    </g>
+  </g>
+
+  <!-- ZONE 2 (Center): Layered Feature Maps / Multi-Channel Representation -->
+  <g id="feature-layers-zone">
+    <!-- Layer 1 (Deep Navy base layer) -->
+    <rect x="648" y="216" width="248" height="312" rx="12" fill="#14243A"/>
+    <!-- Layer 1 subtle internal grid -->
+    <g stroke="#2B466B" stroke-width="1" fill="none">
+      <rect x="672" y="240" width="200" height="264" rx="6"/>
+      <line x1="722" y1="240" x2="722" y2="504"/>
+      <line x1="772" y1="240" x2="772" y2="504"/>
+      <line x1="822" y1="240" x2="822" y2="504"/>
+      <line x1="672" y1="293" x2="872" y2="293"/>
+      <line x1="672" y1="346" x2="872" y2="346"/>
+      <line x1="672" y1="399" x2="872" y2="399"/>
+      <line x1="672" y1="452" x2="872" y2="452"/>
+    </g>
+
+    <!-- Layer 2 (Mid Navy-Slate layer) -->
+    <rect x="696" y="286" width="248" height="312" rx="12" fill="#1E3350" stroke="#334155" stroke-width="1.5"/>
+    <g fill="#2B466B">
+      <rect x="720" y="310" width="44" height="44" rx="4"/>
+      <rect x="772" y="310" width="44" height="44" rx="4"/>
+      <rect x="824" y="310" width="44" height="44" rx="4"/>
+      <rect x="876" y="310" width="44" height="44" rx="4"/>
+      <rect x="720" y="362" width="44" height="44" rx="4"/>
+      <rect x="876" y="362" width="44" height="44" rx="4"/>
+      <rect x="720" y="414" width="44" height="44" rx="4"/>
+      <rect x="720" y="466" width="44" height="44" rx="4"/>
+    </g>
+
+    <!-- Layer 3 (Front Light Neutral Feature Tensor Card) -->
+    <rect x="744" y="356" width="248" height="316" rx="12" fill="#FFFFFF" stroke="#14243A" stroke-width="2"/>
+
+    <!-- Feature activation matrix (4x4 cells + summary bars, symmetric 29px side padding) -->
+    <g>
+      <!-- Row 1 -->
+      <rect x="773" y="388" width="40" height="40" rx="5" fill="#F1F5F9" stroke="#CBD5E1" stroke-width="1"/>
+      <rect x="823" y="388" width="40" height="40" rx="5" fill="#E2E8F0"/>
+      <rect x="873" y="388" width="40" height="40" rx="5" fill="#14243A"/>
+      <rect x="923" y="388" width="40" height="40" rx="5" fill="#F1F5F9" stroke="#CBD5E1" stroke-width="1"/>
+
+      <!-- Row 2 -->
+      <rect x="773" y="438" width="40" height="40" rx="5" fill="#CBD5E1"/>
+      <rect x="823" y="438" width="40" height="40" rx="5" fill="#14243A"/>
+      <rect x="873" y="438" width="40" height="40" rx="5" fill="#0F766E"/>
+      <rect x="923" y="438" width="40" height="40" rx="5" fill="#E2E8F0"/>
+
+      <!-- Row 3 -->
+      <rect x="773" y="488" width="40" height="40" rx="5" fill="#F1F5F9" stroke="#CBD5E1" stroke-width="1"/>
+      <rect x="823" y="488" width="40" height="40" rx="5" fill="#0F766E"/>
+      <rect x="873" y="488" width="40" height="40" rx="5" fill="#1E3350"/>
+      <rect x="923" y="488" width="40" height="40" rx="5" fill="#CBD5E1"/>
+
+      <!-- Row 4 -->
+      <rect x="773" y="538" width="40" height="40" rx="5" fill="#E2E8F0"/>
+      <rect x="823" y="538" width="40" height="40" rx="5" fill="#1E3350"/>
+      <rect x="873" y="538" width="40" height="40" rx="5" fill="#F1F5F9" stroke="#CBD5E1" stroke-width="1"/>
+      <rect x="923" y="538" width="40" height="40" rx="5" fill="#14243A"/>
+
+      <!-- Abstract vector bars (non-metric decorative bars) -->
+      <rect x="773" y="602" width="190" height="10" rx="5" fill="#E2E8F0"/>
+      <rect x="773" y="602" width="114" height="10" rx="5" fill="#14243A"/>
+      <rect x="773" y="626" width="190" height="10" rx="5" fill="#E2E8F0"/>
+      <rect x="773" y="626" width="76" height="10" rx="5" fill="#0F766E"/>
+    </g>
+  </g>
+
+  <!-- ZONE 3 (Right): Structured Neural Graph & Latent Representation -->
+  <g id="neural-graph-zone">
+    <!-- Subtle concentric geometric reference arcs centered on Column 2 -->
+    <circle cx="1264" cy="450" r="196" fill="none" stroke="#E2E8F0" stroke-width="1.5"/>
+    <circle cx="1264" cy="450" r="132" fill="none" stroke="#CBD5E1" stroke-width="1.5" stroke-dasharray="6 6"/>
+
+    <!-- Graph edges (Column 1 -> Column 2 -> Column 3) -->
+    <g stroke="#CBD5E1" stroke-width="1.5" fill="none">
+      <!-- C1 (x=1120) to C2 (x=1264) -->
+      <line x1="1120" y1="270" x2="1264" y2="240"/>
+      <line x1="1120" y1="270" x2="1264" y2="380"/>
+      <line x1="1120" y1="270" x2="1264" y2="520"/>
+
+      <line x1="1120" y1="390" x2="1264" y2="240"/>
+      <line x1="1120" y1="390" x2="1264" y2="380"/>
+      <line x1="1120" y1="390" x2="1264" y2="520"/>
+      <line x1="1120" y1="390" x2="1264" y2="660"/>
+
+      <line x1="1120" y1="510" x2="1264" y2="380"/>
+      <line x1="1120" y1="510" x2="1264" y2="520"/>
+      <line x1="1120" y1="510" x2="1264" y2="660"/>
+
+      <line x1="1120" y1="630" x2="1264" y2="520"/>
+      <line x1="1120" y1="630" x2="1264" y2="660"/>
+
+      <!-- C2 (x=1264) to C3 (x=1408) -->
+      <line x1="1264" y1="240" x2="1408" y2="330"/>
+      <line x1="1264" y1="240" x2="1408" y2="450"/>
+      <line x1="1264" y1="380" x2="1408" y2="330"/>
+      <line x1="1264" y1="380" x2="1408" y2="450"/>
+      <line x1="1264" y1="380" x2="1408" y2="570"/>
+      <line x1="1264" y1="520" x2="1408" y2="450"/>
+      <line x1="1264" y1="520" x2="1408" y2="570"/>
+      <line x1="1264" y1="660" x2="1408" y2="570"/>
+    </g>
+
+    <!-- Active attention paths (Navy and restrained Teal) -->
+    <g fill="none" stroke-width="2.5">
+      <line x1="1120" y1="390" x2="1264" y2="380" stroke="#14243A"/>
+      <line x1="1264" y1="380" x2="1408" y2="450" stroke="#14243A"/>
+      <line x1="1120" y1="510" x2="1264" y2="520" stroke="#0F766E"/>
+      <line x1="1264" y1="520" x2="1408" y2="450" stroke="#0F766E"/>
+    </g>
+
+    <!-- Nodes: Column 1 -->
+    <g>
+      <circle cx="1120" cy="270" r="14" fill="#FFFFFF" stroke="#64748B" stroke-width="2"/>
+      <circle cx="1120" cy="390" r="16" fill="#14243A"/>
+      <circle cx="1120" cy="510" r="16" fill="#FFFFFF" stroke="#0F766E" stroke-width="2.5"/>
+      <circle cx="1120" cy="510" r="6" fill="#0F766E"/>
+      <circle cx="1120" cy="630" r="14" fill="#FFFFFF" stroke="#64748B" stroke-width="2"/>
+    </g>
+
+    <!-- Nodes: Column 2 -->
+    <g>
+      <circle cx="1264" cy="240" r="14" fill="#FFFFFF" stroke="#64748B" stroke-width="2"/>
+      <circle cx="1264" cy="380" r="18" fill="#14243A"/>
+      <circle cx="1264" cy="380" r="6" fill="#F8FAFC"/>
+      <circle cx="1264" cy="520" r="18" fill="#0F766E"/>
+      <circle cx="1264" cy="520" r="6" fill="#F8FAFC"/>
+      <circle cx="1264" cy="660" r="14" fill="#FFFFFF" stroke="#64748B" stroke-width="2"/>
+    </g>
+
+    <!-- Nodes: Column 3 -->
+    <g>
+      <circle cx="1408" cy="330" r="16" fill="#FFFFFF" stroke="#14243A" stroke-width="2"/>
+      <circle cx="1408" cy="450" r="24" fill="#FFFFFF" stroke="#14243A" stroke-width="2.5"/>
+      <circle cx="1408" cy="450" r="12" fill="#14243A"/>
+      <circle cx="1408" cy="450" r="4" fill="#CCFBF1"/>
+      <circle cx="1408" cy="570" r="16" fill="#FFFFFF" stroke="#14243A" stroke-width="2"/>
+    </g>
+  </g>
+</svg>

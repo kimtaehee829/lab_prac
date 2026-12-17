@@ -1,0 +1,46 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 600" width="600" height="600" role="img" aria-labelledby="member-placeholder-title member-placeholder-desc">
+  <title id="member-placeholder-title">Generic researcher profile placeholder</title>
+  <desc id="member-placeholder-desc">Neutral, non-identifying geometric silhouette placeholder in off-white, slate, navy, and a subtle teal accent without shadows or text.</desc>
+
+  <!-- Neutral square background -->
+  <rect x="0" y="0" width="600" height="600" fill="#F1F5F9"/>
+
+  <!-- Subtle architectural frame lines (echoing lab visual language, unobtrusive when circular-cropped) -->
+  <g stroke="#E2E8F0" stroke-width="1.5" fill="none">
+    <rect x="36" y="36" width="528" height="528" rx="24"/>
+    <circle cx="300" cy="300" r="228"/>
+    <circle cx="300" cy="300" r="184"/>
+  </g>
+
+  <!-- Subtle corner registration brackets -->
+  <g stroke="#CBD5E1" stroke-width="2.5" fill="none" stroke-linecap="square">
+    <path d="M 60 88 L 60 60 L 88 60"/>
+    <path d="M 512 60 L 540 60 L 540 88"/>
+    <path d="M 60 512 L 60 540 L 88 540"/>
+    <path d="M 512 540 L 540 540 L 540 512"/>
+  </g>
+
+  <!-- Central avatar disc -->
+  <circle cx="300" cy="300" r="156" fill="#F8FAFC" stroke="#CBD5E1" stroke-width="2"/>
+
+  <!-- Subtle restrained teal accent arc and node along outer disc -->
+  <path d="M 410.3 189.7 A 156 156 0 0 1 456 300" fill="none" stroke="#0F766E" stroke-width="3" stroke-linecap="round"/>
+  <circle cx="456" cy="300" r="5" fill="#0F766E"/>
+
+  <!-- Clip path to keep torso cleanly bounded within central disc -->
+  <defs>
+    <clipPath id="avatar-disc-clip">
+      <circle cx="300" cy="300" r="144"/>
+    </clipPath>
+  </defs>
+
+  <!-- Abstract, non-identifying geometric silhouette -->
+  <g clip-path="url(#avatar-disc-clip)">
+    <!-- Head (clean neutral circle) -->
+    <circle cx="300" cy="248" r="52" fill="#14243A"/>
+    <!-- Shoulders / upper torso (balanced geometric arch) -->
+    <path d="M 178 446 C 178 364 232 322 300 322 C 368 322 422 364 422 446 Z" fill="#1E3350"/>
+    <!-- Subtle inner collar/shoulder highlight line -->
+    <path d="M 244 334 C 262 346 280 352 300 352 C 320 352 338 346 356 334" fill="none" stroke="#CBD5E1" stroke-width="2" stroke-linecap="round"/>
+  </g>
+</svg>
