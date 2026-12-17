@@ -1,24 +1,24 @@
 import { useState, type ReactNode } from 'react'
 import { useAll, type Resource } from '../../lib/useResource'
 import { statusLabels, type Media, type Member, type News, type Theme } from '../../lib/types'
-import type { Errors, Field, PickerType, Value, Values } from './content'
-import { ImagesField, MediaField, type MediaSource } from './MediaFields'
+import type { Errors, Field, PickerType, Row, Value, Values } from './content'
+import { MediaField } from './MediaFields'
 import { RichText } from './RichText'
 
 type Option = { id: string; name: string; isPublic: boolean }
 type Source = { options: Option[]; loading: boolean; failed: boolean; reload: () => void }
-export type Catalog = { media: Resource<Media[]>; images: Media[]; addImage: (media: Media) => void; members: Resource<Member[]>; themes: Resource<Theme[]>; news: Resource<News[]> }
+/** `images` holds the pictures this form uses: those the server sent with the content and those uploaded here. */
+export type Catalog = { images: Media[]; addImage: (media: Media) => void; learn: (row: Row) => void; members: Resource<Member[]>; themes: Resource<Theme[]>; news: Resource<News[]> }
+const imagesOf = (row?: Row) => [row?.photo, row?.image, row?.heroImage, row?.coverImage, ...(row?.bodyImages as Media[] | undefined || [])].filter((item): item is Media => !!item)
+const merge = (next: Media[], known: Media[]) => [...next, ...known.filter(item => !next.some(other => other.id === item.id))]
 
 /** Loads every page of only those lists the form can link to. */
-export function useCatalog(definitions: Field[]): Catalog {
-  const needs = (...types: string[]) => definitions.some(field => types.includes(field.type || ''))
-  const media = useAll<Media>(needs('media', 'images') ? '/admin/media' : null)
-  // Images sent from this form are usable at once, without reading the whole library again.
-  const [added, setAdded] = useState<Media[]>([])
-  const images = [...added, ...(media.data || []).filter(item => !added.some(other => other.id === item.id))]
+export function useCatalog(definitions: Field[], row?: Row): Catalog {
+  const needs = (type: string) => definitions.some(field => field.type === type)
+  const [images, setImages] = useState(() => imagesOf(row))
   return {
-    media, images, addImage: item => setAdded(previous => [item, ...previous]), members: useAll<Member>(needs('members') ? '/admin/members' : null),
-    themes: useAll<Theme>(needs('themes') ? '/admin/themes' : null), news: useAll<News>(needs('news') ? '/admin/news' : null),
+    images, addImage: item => setImages(known => merge([item], known)), learn: next => setImages(known => merge(imagesOf(next), known)),
+    members: useAll<Member>(needs('members') ? '/admin/members' : null), themes: useAll<Theme>(needs('themes') ? '/admin/themes' : null), news: useAll<News>(needs('news') ? '/admin/news' : null),
   }
 }
 function build<T>(resource: Resource<T[]>, option: (item: T) => Option): Source {
@@ -64,20 +64,19 @@ function Picker({ field, source, selected, set, error, errorId }: { field: Field
 }
 
 export function Fields({ definitions, values, set, errors, catalog, disabled, setPending }: { definitions: Field[]; values: Values; set: (key: string, value: Value | ((previous: Value) => Value)) => void; errors: Errors; catalog: Catalog; disabled: boolean; setPending: (key: string, count: number) => void }) {
-  const media: MediaSource = { items: catalog.images, loading: catalog.media.loading, failed: !!catalog.media.error, reload: catalog.media.reload, add: catalog.addImage }
   const bodyImages = values.bodyImageIds
   return <>{definitions.filter(field => field.type !== 'hidden').map(field => {
     const { key, label, max } = field; const type = field.type || 'text'; const value = values[key]; const error = errors[key]; const errorId = `error-${key}`
     const invalid = { 'data-invalid': !!error || undefined, 'aria-invalid': !!error || undefined, 'aria-describedby': error ? errorId : undefined }
     const text = typeof value === 'string' ? value : ''
-    const image = { field, source: media, error, errorId, status: <SourceStatus source={media} label={label} />, onPending: (count: number) => setPending(key, count) }
     let control: ReactNode
-    if (type === 'checkbox') control = <label className="check"><input type="checkbox" checked={!!value} {...invalid} onChange={event => set(key, event.target.checked)} />{label}</label>
+    const hintId = `hint-${key}`
+    if (type === 'checkbox') control = <><label className="check"><input type="checkbox" checked={!!value} {...invalid} aria-describedby={[error && errorId, field.hint && hintId].filter(Boolean).join(' ') || undefined} onChange={event => set(key, event.target.checked)} />{label}</label>{field.hint && <small className="field-hint" id={hintId}>{field.hint}</small>}</>
     else if (type === 'members' || type === 'themes' || type === 'news') control = <Picker field={field} source={sourceOf(catalog, type)} selected={Array.isArray(value) ? value : []} set={next => set(key, next)} error={error} errorId={errorId} />
-    else if (type === 'images') control = <ImagesField {...image} selected={Array.isArray(value) ? value : []} set={next => set(key, next)} hasCover={!!values.coverImageId} />
-    else if (type === 'media') control = <MediaField {...image} value={text} set={next => set(key, next)} automatic={key === 'coverImageId' && Array.isArray(bodyImages) ? bodyImages[0] : undefined} />
+    else if (type === 'media') control = <MediaField field={field} value={text} images={catalog.images} add={catalog.addImage} set={next => set(key, next)} onPending={count => setPending(key, count)} error={error} errorId={errorId} automatic={key === 'coverImageId' && Array.isArray(bodyImages) ? bodyImages[0] : undefined} />
     else if (type === 'select') control = <label>{label}<select value={text} {...invalid} onChange={event => set(key, event.target.value)}>{field.options?.map(([id, name]) => <option key={id} value={id}>{name}</option>)}</select></label>
-    else if (type === 'rich') control = <RichText label={label} value={typeof value === 'string' ? value : null} legacy={String(values[field.legacyKey!] || '')} max={max} disabled={disabled} invalid={!!error} errorId={error ? errorId : undefined} onChange={next => set(key, next)} />
+    else if (type === 'rich') control = <RichText label={label} value={typeof value === 'string' ? value : null} legacy={String(values[field.legacyKey!] || '')} max={max} disabled={disabled} invalid={!!error} errorId={error ? errorId : undefined} onChange={next => set(key, next)}
+      images={field.imagesKey ? { ids: values[field.imagesKey] as string[], max: definitions.find(item => item.key === field.imagesKey)!.maxItems!, media: catalog.images, add: catalog.addImage, onChange: ids => set(field.imagesKey!, ids), onPending: count => setPending(key, count) } : undefined} />
     else if (type === 'textarea') control = <label>{label}<textarea value={text} rows={3} maxLength={max} aria-required={field.required} {...invalid} onChange={event => set(key, event.target.value)} /></label>
     else control = <label>{label}<input value={text} type={type === 'csv' ? 'text' : type} maxLength={max} aria-required={field.required} {...invalid} onChange={event => set(key, event.target.value)} /></label>
     return <div className="field" key={key}>{control}{error && <p className="field-error" id={errorId}>{error}</p>}</div>

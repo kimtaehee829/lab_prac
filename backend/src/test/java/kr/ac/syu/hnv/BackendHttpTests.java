@@ -139,6 +139,101 @@ class BackendHttpTests {
         return b.json(b.send("GET","/admin/"+resource+"/"+id(item),null,false));
     }
 
+    @Test void inlineManagedImagesRoundTripAtTheirTextPositionsAndReleaseUsageAfterRemoval() throws Exception {
+        Browser b=new Browser().ready();
+        JsonNode first=b.json(b.upload(png(),"image/png",false)),second=b.json(b.upload(png(),"image/png",false));
+        var input=news("2026-01"); input.remove("bodyMarkdown");
+        input.put("bodyImageIds",List.of(id(second),id(first)));
+        input.put("bodyHtml","<p>Before<img data-media-id='"+id(second)+"' src='https://foreign/track' alt='Second' onerror='evil()'>After</p>"
+                +"<p>Middle</p><img data-media-id='"+id(first)+"' src='javascript:evil()' alt='First' srcset='https://foreign/other'><p>End</p>");
+        JsonNode saved=publish(b,b.create("/admin/news",input));
+        String html=saved.get("bodyHtml").asString();
+        assertThat(html).startsWith("<p>Before<img").contains("After</p><p>Middle</p><img").endsWith("<p>End</p>");
+        assertThat(html).contains(second.get("url").asString(),first.get("url").asString()).doesNotContain("foreign","javascript:","onerror","srcset");
+        assertThat(saved.get("bodyImages").size()).isEqualTo(2);
+        assertThat(saved.get("bodyImageIds").get(0).asString()).isEqualTo(id(second));
+        assertThat(saved.get("coverImageId").isNull()).isTrue();
+        assertThat(saved.get("coverImage").get("id").asString()).isEqualTo(id(second));
+        var publicDetail=b.json(b.send("GET","/public/news/"+id(saved),null,false));
+        assertThat(publicDetail.get("bodyHtml").asString()).isEqualTo(html);
+        assertThat(publicDetail.get("bodyImages").size()).isEqualTo(2);
+        assertThat(b.json(b.send("GET","/public/news",null,false)).get("items").get(0).get("bodyHtml").asString()).isEqualTo(html);
+        assertThat(b.send("DELETE","/admin/media/"+id(second)+"?version="+second.get("version").asLong(),null,true).statusCode()).isEqualTo(409);
+        input.put("bodyHtml","<p>Kept text<img data-media-id='"+id(first)+"' src='data:image/png;base64,bad'></p>");
+        input.put("bodyImageIds",List.of(id(first))); version(input,saved);
+        var updated=b.send("PUT","/admin/news/"+id(saved),input,true); assertThat(updated.statusCode()).withFailMessage(updated.body()).isEqualTo(200);
+        saved=b.json(updated);
+        assertThat(saved.get("coverImage").get("id").asString()).isEqualTo(id(first));
+        assertThat(b.send("DELETE","/admin/media/"+id(second)+"?version="+second.get("version").asLong(),null,true).statusCode()).isEqualTo(204);
+        assertThat(b.send("DELETE","/admin/media/"+id(first)+"?version="+first.get("version").asLong(),null,true).statusCode()).isEqualTo(409);
+    }
+
+    @Test void inlineImagesRequireLiveSelectedMediaAndInvalidEditsRollBack() throws Exception {
+        Browser b=new Browser().ready(); JsonNode selected=b.json(b.upload(png(),"image/png",false)),other=b.json(b.upload(png(),"image/png",false));
+        var input=news("2026-01"); input.put("bodyImageIds",List.of(id(selected))); input.put("bodyHtml","<p>Original<img data-media-id='"+id(selected)+"' src='bad'></p>");
+        JsonNode saved=b.create("/admin/news",input); version(input,saved);
+        for(String image:List.of("<img src='https://foreign/x'>","<img data-media-id='"+id(other)+"' src='https://foreign/x'>",
+                "<img data-media-id='999999999' src='data:image/png;base64,x'>")) {
+            input.put("title","Must roll back"); input.put("bodyHtml","<p>Changed"+image+"</p>");
+            assertThat(b.send("PUT","/admin/news/"+id(saved),input,true).statusCode()).isEqualTo(400);
+            var unchanged=detail(b,"news",saved);
+            assertThat(unchanged.get("version")).isEqualTo(saved.get("version"));
+            assertThat(unchanged.get("title")).isEqualTo(saved.get("title"));
+            assertThat(unchanged.get("bodyHtml")).isEqualTo(saved.get("bodyHtml"));
+        }
+        assertThat(b.send("DELETE","/admin/media/"+id(other)+"?version="+other.get("version").asLong(),null,true).statusCode()).isEqualTo(204);
+        input.remove("version"); input.put("bodyImageIds",List.of(id(other))); input.put("bodyHtml","<p>Deleted<img data-media-id='"+id(other)+"' src='bad'></p>");
+        assertThat(b.send("POST","/admin/news",input,true).statusCode()).isEqualTo(400);
+        input.put("bodyImageIds",List.of("999999999"));
+        assertThat(b.send("POST","/admin/news",input,true).statusCode()).isEqualTo(400);
+        input.put("bodyImageIds",List.of(id(selected),id(selected)));
+        assertThat(b.send("POST","/admin/news",input,true).statusCode()).isEqualTo(400);
+        input.put("bodyImageIds",List.of(id(selected))); input.put("bodyHtml","<img data-media-id='"+id(selected)+"' src='bad' alt='Not body text'>");
+        JsonNode imageOnly=b.create("/admin/news",input);
+        assertThat(b.send("PATCH","/admin/news/"+id(imageOnly)+"/status",map("status","PUBLISHED","version",imageOnly.get("version").asLong()),true).statusCode()).isEqualTo(400);
+        var themeInput=theme(true); themeInput.put("descriptionHtml","<p>Theme text<img data-media-id='"+id(selected)+"' src='"+selected.get("url").asString()+"'></p>");
+        assertThat(b.create("/admin/themes",themeInput).get("descriptionHtml").asString()).doesNotContain("<img");
+    }
+
+    @Test void memberOrderingPermutesWithinCanonicalRoleAndMembershipGroupsOnly() throws Exception {
+        Browser b=new Browser().ready(); var canonical=new ArrayList<JsonNode>();
+        int legacyOrder=100;
+        for(String role:List.of("PROFESSOR","POSTDOC","PHD","MS","INTEGRATED","UNDERGRADUATE")) {
+            for(String membership:List.of("CURRENT","ALUMNI")) {
+                var firstInput=member(true); firstInput.put("role",role); firstInput.put("membershipStatus",membership); firstInput.put("sortOrder",legacyOrder--);
+                var secondInput=member(false); secondInput.put("role",role); secondInput.put("membershipStatus",membership); secondInput.put("sortOrder",legacyOrder--);
+                var first=b.create("/admin/members",firstInput); var second=b.create("/admin/members",secondInput);
+                canonical.add(second); canonical.add(first);
+            }
+        }
+        var response=b.send("PUT","/admin/members/order",map("items",canonical.stream().map(this::orderItem).toList()),true);
+        assertThat(response.statusCode()).withFailMessage(response.body()).isEqualTo(200);
+        var persisted=new ArrayList<JsonNode>();
+        for(int i=0;i<canonical.size();i++) {
+            JsonNode returned=b.json(response).get("items").get(i); assertThat(id(returned)).isEqualTo(id(canonical.get(i)));
+            assertThat(returned.get("sortOrder").asInt()).isEqualTo(i);
+            persisted.add(detail(b,"members",canonical.get(i)));
+        }
+        for(int[] swap:List.of(new int[]{0,2},new int[]{1,4},new int[]{0,23})) {
+            var invalid=new ArrayList<>(persisted); Collections.swap(invalid,swap[0],swap[1]);
+            var failed=b.send("PUT","/admin/members/order",map("items",invalid.stream().map(this::orderItem).toList()),true);
+            assertThat(failed.statusCode()).withFailMessage(failed.body()).isEqualTo(400);
+            assertThat(b.json(failed).get("code").asString()).isEqualTo("VALIDATION_FAILED");
+            assertThat(b.json(failed).get("detail").asString()).contains("same role and membership group");
+        }
+        for(int i=0;i<persisted.size();i++) {
+            JsonNode unchanged=detail(b,"members",persisted.get(i));
+            assertThat(unchanged.get("version")).isEqualTo(persisted.get(i).get("version"));
+            assertThat(unchanged.get("sortOrder").asInt()).isEqualTo(i);
+        }
+        var changedInput=member(false); changedInput.put("role","UNDERGRADUATE"); changedInput.put("membershipStatus","ALUMNI"); changedInput.remove("sortOrder");
+        version(changedInput,persisted.get(0));
+        assertThat(b.send("PUT","/admin/members/"+id(persisted.get(0)),changedInput,true).statusCode()).isEqualTo(200);
+        var stale=b.send("PUT","/admin/members/order",map("items",persisted.stream().map(this::orderItem).toList()),true);
+        assertThat(stale.statusCode()).isEqualTo(409);
+        assertThat(b.json(stale).get("code").asString()).isEqualTo("VERSION_CONFLICT");
+    }
+
     @Test void richHtmlAndLegacyMarkdownCanEachBeSavedPublishedAndRead() throws Exception {
         Browser b=new Browser().ready();
         var input=news("2026-01"); input.remove("bodyMarkdown"); input.put("bodyHtml","<p style='text-align:center'><b>Rich</b><br>body</p><script>evil()</script>");
@@ -190,6 +285,7 @@ class BackendHttpTests {
         Browser b=new Browser().ready();
         for(String resource:List.of("members","themes")) {
             Map<String,Object> firstInput=resource.equals("members")?member(true):theme(true);
+            if(resource.equals("members")) firstInput.put("membershipStatus","ALUMNI");
             firstInput.put("sortOrder",7);
             JsonNode first=b.create("/admin/"+resource,firstInput);
             Map<String,Object> hiddenInput=resource.equals("members")?member(false):theme(false);

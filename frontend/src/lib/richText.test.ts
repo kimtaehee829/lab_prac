@@ -19,6 +19,16 @@ describe('rendering stored HTML', () => {
   })
 })
 
+describe('managed images', () => {
+  const known = { id: '5', url: 'https://cdn.test/5.png', altText: 'Lab', width: 1, height: 1, version: 0 }
+  it('allows no image unless the API listed it, and always uses the listed address', () => {
+    const html = '<p data-media-id="5" src="x">A<img data-media-id="5" src="https://evil.test/a.png" style="position:fixed" onload="x()"><img data-media-id="6" src="https://cdn.test/6.png"><img src="https://cdn.test/5.png"></p>'
+    expect(sanitizeHtml(html)).toBe('<p>A</p>')
+    expect(sanitizeHtml(html, [known])).toBe('<p>A<img data-media-id="5" src="https://cdn.test/5.png" alt="Lab"></p>')
+  })
+  it('counts an image as content', () => { expect(isBlankHtml('<p><img data-media-id="5"></p>')).toBe(false); expect(isBlankHtml('<p><img src="x"></p>')).toBe(true) })
+})
+
 describe('converting older Markdown', () => {
   it('keeps headings, emphasis, lists, quotes and links', () => {
     const markdown = '## Title\n\n**bold** and *it*  \nnext [site](https://e.com)\n\n- one\n- two\n\n1. first\n\n> quote'

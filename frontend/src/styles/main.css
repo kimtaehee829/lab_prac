@@ -48,32 +48,19 @@
 .media-current>div{flex:1 1 220px;min-width:0}
 .media-current .field-image{margin:0;max-width:180px}
 .media-current p,.option-picker>p{font-size:.8rem;margin-bottom:8px}
-.media-library{font-size:.82rem}
-.media-library summary{cursor:pointer;padding:6px 0}
-.thumb-options,.thumbs{display:grid;grid-template-columns:repeat(auto-fill,minmax(110px,1fr));gap:10px}
-.thumb-options{max-height:340px;overflow:auto;margin-top:10px;padding:3px}
-.editor-form .thumb-options label{position:relative;display:block;border:1px solid var(--line);cursor:pointer}
-.thumb-options img,.thumbs img,.thumb-missing{width:100%;aspect-ratio:1.3;object-fit:cover;background:var(--wash)}
-.thumb-options input{position:absolute;top:6px;left:6px;width:18px;height:18px;margin:0;accent-color:var(--accent)}
-.thumb-options label:has(:checked){outline:2px solid var(--accent)}
-.thumb-options label:has(:disabled){opacity:.45;cursor:default}
-.thumbs{list-style:none;margin:0;padding:0}
-.thumbs li{position:relative;border:1px solid var(--line);min-width:0}
-.thumbs b{position:absolute;top:0;left:0;background:var(--ink);color:#fff;font-size:.7rem;font-weight:500;padding:2px 7px}
-.thumb-missing{display:flex;align-items:flex-end;padding:24px 6px 6px;font-size:.7rem;overflow:hidden}
-.thumbs li>div{display:flex}
-.thumbs button,.order-buttons button{flex:1;min-height:36px;border:0;background:none;color:var(--ink);font-size:.78rem}
-.thumbs button:hover,.order-buttons button:hover{background:var(--wash)}
+.order-buttons button{flex:1;min-height:36px;border:0;background:none;color:var(--ink);font-size:.78rem}
+.order-buttons button:hover{background:var(--wash)}
 .media-info{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:12px}
 
 /* Ordering */
-.order-list{list-style:none;margin:24px 0;padding:0;border:1px solid var(--line);background:var(--paper)}
+.order-section{margin:28px 0}
+.order-section h2{font-size:1rem;margin-bottom:10px}
+.order-list{list-style:none;margin:0;padding:0;border:1px solid var(--line);background:var(--paper)}
 .order-list li{display:flex;align-items:center;gap:12px;padding:8px 12px;background:var(--paper);border-bottom:1px solid var(--line)}
 .order-list li:last-child{border-bottom:0}
 .order-list li[data-dragging]{outline:2px solid var(--accent)}
 .order-list li>b{min-width:24px;font-size:.8rem;font-weight:500;color:var(--muted)}
 .order-name{flex:1;min-width:0;overflow-wrap:anywhere}
-.order-name small{display:block}
 /* Only the handle takes over touch, so the page still scrolls when the row itself is swiped. */
 .drag-handle{display:grid;place-items:center;width:44px;height:44px;border:0;background:none;color:var(--muted);cursor:grab;touch-action:none}
 .order-buttons{display:flex}
@@ -81,3 +68,21 @@
 .order-buttons button[aria-disabled=true]{opacity:.3;cursor:default}
 .order-actions{position:sticky;bottom:0;background:#fbfcfd;padding-bottom:16px}
 @media(max-width:720px){.rich-toolbar button{min-width:40px;height:42px}.rich-toolbar .group-start{margin-left:0}.order-list li{gap:6px;padding:6px}.order-list .badge{font-size:.62rem;padding:2px 5px}}
+
+/* Images placed in news text */
+.rich-content img{display:inline-block;max-width:100%;height:auto;vertical-align:bottom;margin-block:8px}
+.rich-content .image-credit{display:block}
+.rich-box .ProseMirror-selectednode{outline:3px solid var(--accent);outline-offset:2px}
+.rich-box .upload-list{padding:4px 12px;border-bottom:1px solid var(--line)}
+.image-place{display:inline-block;margin:0 4px;padding:0 8px;border:1px dashed var(--accent);color:var(--accent);font-size:.75rem}
+.field-hint{display:block;margin:4px 0 0 26px}
+
+/* News contributors and the person opened from them */
+.contributors{list-style:none;margin:0;padding:0 0 0 10px;display:flex;flex-wrap:wrap;row-gap:8px}
+.contributors a{position:relative;display:block;margin-left:-10px;border-radius:50%}
+.contributors img{width:48px;height:48px;border-radius:50%;object-fit:cover;border:2px solid #fbfcfd;background:var(--wash)}
+.contributors a:hover,.contributors a:focus-visible{z-index:2}
+.contributors a:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
+.contributors span{display:none;position:absolute;bottom:calc(100% + 6px);left:0;width:max-content;max-width:200px;padding:4px 10px;border-radius:3px;background:var(--ink);color:#fff;font-size:.75rem}
+.contributors a:hover span,.contributors a:focus-visible span{display:block}
+.member-card[data-target]{outline:2px solid var(--accent);outline-offset:10px}

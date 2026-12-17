@@ -34,24 +34,11 @@ describe('uploading inside editors', () => {
   it('keeps a failed file for retry without losing the form', async () => {
     let fail = true
     const { user, sent } = openApp('/admin/news/12', newsServer({}, call => is(call, 'POST', '/admin/media') ? fail ? problem(503, 'IMAGE_PROCESSING_BUSY') : { status: 201, body: media('8') } : undefined))
-    await user.type(await field(/^제목/), '!'); await user.upload(await field('본문 이미지 올리기'), png('lab.png'))
+    await user.type(await field(/^제목/), '!'); await user.upload(await field('대표 이미지 올리기'), png('lab.png'))
     expect((await screen.findByRole('alert')).textContent).toContain('다른 이미지를 처리'); expect(button('저장').disabled).toBe(false)
     fail = false; await user.click(button('lab.png 다시 시도'))
-    expect(await screen.findByAltText('1번째 본문 이미지')).toBeTruthy(); expect((await field(/^제목/)).value).toBe('News 12!'); expect(sent('POST')).toHaveLength(2)
-  })
-
-  it('uploads several body images in order, stops at 20 and shows the automatic cover until one is chosen', async () => {
-    const ids = Array.from({ length: 18 }, (_, index) => String(index + 1)); let next = 100
-    const { user, sent } = openApp('/admin/news/12', newsServer({ bodyImageIds: ids }, call => is(call, 'POST', '/admin/media') ? { status: 201, body: media(String(next++)) } : call.path.startsWith('/admin/media') ? { body: page(ids.map(media)) } : undefined))
-    await waitFor(() => expect(screen.getByAltText('자동 대표 이미지 미리보기').getAttribute('src')).toBe('/media/1.png'))
-    await user.upload(await field('본문 이미지 올리기'), [png('a.png'), png('b.png'), png('c.png')])
-    expect(await screen.findByAltText('20번째 본문 이미지')).toBeTruthy(); expect(sent('POST')).toHaveLength(2)
-    expect(screen.getByRole('alert').textContent).toContain('개수를 넘어'); expect((await field('본문 이미지 올리기')).disabled).toBe(true)
-    await user.click(button('2번째 본문 이미지 앞으로')); expect(screen.getByAltText('자동 대표 이미지 미리보기').getAttribute('src')).toBe('/media/2.png')
-    await user.click(button('저장')); await waitFor(() => expect(sent('PUT')).toHaveLength(1))
-    expect(sent('PUT')[0].body).toMatchObject({ coverImageId: null, bodyImageIds: ['2', '1', ...ids.slice(2), '100', '101'] })
-    await act(settle); await user.upload(await field('대표 이미지 올리기'), png())
-    expect((await screen.findByAltText('선택한 이미지 미리보기')).getAttribute('src')).toBe('/media/102.png')
+    expect((await screen.findByAltText('선택한 이미지 미리보기')).getAttribute('src')).toBe('/media/8.png'); expect((await field(/^제목/)).value).toBe('News 12!'); expect(sent('POST')).toHaveLength(2)
+    await user.click(button('대표 이미지 선택 해제')); expect(screen.queryByAltText('선택한 이미지 미리보기')).toBeNull()
   })
 
   it('drops the old hero description only when the picture changes', async () => {
@@ -111,7 +98,7 @@ describe('rich text', () => {
 
   it('moves through the toolbar with arrow keys and stops editing while saving', async () => {
     const slow = gate(); const { user } = openApp('/admin/news/12', newsServer({}, call => call.method === 'PUT' ? { body: news('12', { version: 2 }), wait: slow.wait } : undefined))
-    await field(/^제목/); act(() => button('실행 취소').focus()); await user.keyboard('{ArrowRight}'); expect(document.activeElement).toBe(button('다시 실행')); await user.keyboard('{End}'); expect(document.activeElement).toBe(button('링크'))
+    await field(/^제목/); act(() => button('실행 취소').focus()); await user.keyboard('{ArrowRight}'); expect(document.activeElement).toBe(button('다시 실행')); await user.keyboard('{End}'); expect(document.activeElement).toBe(button('이미지 넣기'))
     await user.type(await field(/^제목/), '!'); await user.click(button('저장')); expect(richText(BODY).isEditable).toBe(false)
     await act(async () => { slow.open(); await settle() }); expect(richText(BODY).isEditable).toBe(true)
   })
@@ -127,7 +114,7 @@ describe('rich text', () => {
 })
 
 describe('ordering', () => {
-  const order = () => within(screen.getByRole('list', { name: /순서$/ })).getAllByRole('listitem').map(item => /회원\d+/.exec(item.textContent!)![0])
+  const order = () => screen.getAllByRole('list', { name: /순서$/ }).flatMap(list => within(list).getAllByRole('listitem')).map(item => /회원\d+/.exec(item.textContent!)![0])
   it('loads every member, keeps the list page and saves only after the server confirms', async () => {
     const everyone = Array.from({ length: 51 }, (_, index) => member(String(index + 1), index === 1 ? { isVisible: false } : index === 2 ? { membershipStatus: 'ALUMNI' } : {})); const slow = gate()
     const { user, sent } = openApp('/admin/members?page=1', call => {
@@ -135,13 +122,13 @@ describe('ordering', () => {
       if (call.method === 'PUT') return { body: { items: (call.body!.items as { id: string }[]).map((item, index) => ({ id: item.id, version: 2, sortOrder: index })) }, wait: slow.wait }
       if (url.pathname === '/admin/members') return { body: url.searchParams.get('size') === '50' ? page(everyone.slice(number * 50, number * 50 + 50), 2) : page(everyone.slice(12, 24), 5) }
     })
-    await user.click(await screen.findByRole('link', { name: '순서 변경' })); await screen.findByRole('list', { name: /순서$/ })
-    expect(order()).toHaveLength(51); expect(screen.getByText('졸업생')).toBeTruthy(); expect(screen.getByText('숨김')).toBeTruthy(); expect(button('순서 저장').disabled).toBe(true)
+    await user.click(await screen.findByRole('link', { name: '순서 변경' })); await screen.findAllByRole('list', { name: /순서$/ })
+    expect(order()).toHaveLength(51); expect(screen.getByText('석사과정 · 졸업생')).toBeTruthy(); expect(screen.getByText('숨김')).toBeTruthy(); expect(button('순서 저장').disabled).toBe(true)
     await user.click(button('회원51 위로 이동')); await user.click(button('회원1 아래로 이동')); expect(document.activeElement).toBe(button('회원1 아래로 이동'))
     await user.click(button('순서 저장')); expect(screen.queryByText(/순서를 저장했습니다/)).toBeNull()
     await act(async () => { slow.open(); await settle() }); expect(screen.getByText(/순서를 저장했습니다/)).toBeTruthy()
     const items = sent('PUT')[0].body!.items as { id: string; version: number }[]
-    expect(sent('PUT')[0].path).toBe('/admin/members/order'); expect(items).toHaveLength(51); expect(items.slice(0, 2)).toEqual([{ id: '2', version: 1 }, { id: '1', version: 1 }]); expect(items[49].id).toBe('51')
+    expect(sent('PUT')[0].path).toBe('/admin/members/order'); expect(items).toHaveLength(51); expect(items.slice(0, 2)).toEqual([{ id: '2', version: 1 }, { id: '1', version: 1 }]); expect(items[48].id).toBe('51'); expect(items[50].id).toBe('3')
     expect(screen.getByRole('link', { name: /연구원 목록/ }).getAttribute('href')).toBe('/admin/members?page=1')
   })
 

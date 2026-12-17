@@ -1,5 +1,9 @@
 # HnV REST API 설계
 
+## 관리자 후속 개선 계약 (2026-12-18)
+
+뉴스 HTML img는 data-media-id가 bodyImageIds에 속한 실제 이미지여야 한다. 서버는 src를 해당 미디어의 정식 URL로 교체하고 안전한 alt만 허용한다. bodyImageIds는 문서 첫 등장 순서이며 최대20개다. 테마 HTML은 이미지를 허용하지 않는다. 연구원 정렬 API는 기존 전체 items 계약을 유지하면서 역할 계층, 역할 내 CURRENT→ALUMNI 그룹 순서를 검증한다. 그룹 내부 순열만 허용하고 잘못된 그룹 순서는400, 오래된 버전은409다. DB 변경은 없다. 상세: reviews/ADMIN_EDITOR_FOLLOWUP_BACKEND.md.
+
 ## 2026-12-18 편집 개선 계약
 
 뉴스 nullable bodyHtml, 테마 nullable descriptionHtml을 추가하며 정제된 HTML을 우선한다. 기존 Markdown도 지원한다. 본문을 비울 때 HTML null과 Markdown 빈 문자열을 함께 보낸다. PUT /api/v1/admin/members/order 및 /api/v1/admin/themes/order는 {items:[{id,version}]} 전체 목록을 원자적으로 저장하고 {items:[{id,version,sortOrder}]}를 반환한다. 누락·중복·버전 충돌은409 VERSION_CONFLICT. POST sortOrder 생략은 마지막 추가, PUT 생략은 기존 순서 유지다. 관리자 coverImageId는 명시적 선택이며 coverImage는 첫 본문 이미지 대체값을 포함할 수 있다. 상세 계약은 reviews/ADMIN_USABILITY_BACKEND.md 참고.

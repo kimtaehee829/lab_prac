@@ -1,10 +1,10 @@
-import { useEffect, useRef, type ReactNode } from 'react'
+import { useEffect, useRef, type ReactNode, type Ref } from 'react'
 import ReactMarkdown from 'react-markdown'
 import { Link } from 'react-router-dom'
 import { ApiError } from '../lib/api'
-import { isBlankHtml, sanitizeHtml } from '../lib/richText'
+import { articleHtml, imageIdsIn, isBlankHtml, sanitizeHtml } from '../lib/richText'
 import { errorText } from '../lib/messages'
-import { categoryLabels, monthLabel, type Member, type News, type Theme } from '../lib/types'
+import { categoryLabels, monthLabel, type Media, type Member, type News, type Theme } from '../lib/types'
 export function LoadState({ data, loading, error, retry, korean = false }: { data?: unknown; loading: boolean; error?: Error; retry: () => void; korean?: boolean }) {
   if (loading) return data === undefined ? <p className="load-state" role="status">{korean ? '불러오는 중…' : 'Loading…'}</p> : null
   if (!error) return null
@@ -26,6 +26,12 @@ export function RichContent({ html, markdown = '' }: { html?: string | null; mar
   if (isBlankHtml(html)) return <Markdown value={markdown || ''} />
   return <div className="prose rich-content" dangerouslySetInnerHTML={{ __html: sanitizeHtml(html!) }} />
 }
+/** News text with its managed images. Images attached before they could be placed in the text follow it. */
+export function ArticleBody({ html, markdown, images = [], title }: { html?: string | null; markdown?: string | null; images?: Media[]; title: string }) {
+  const rich = isBlankHtml(html) ? undefined : html!; const inside = rich ? imageIdsIn(rich).filter(id => images.some(image => image.id === id)) : []
+  return <>{rich ? <div className="prose rich-content" dangerouslySetInnerHTML={{ __html: articleHtml(rich, images, title) }} /> : <Markdown value={markdown || ''} />}
+    {images.filter(image => !inside.includes(image.id)).map((image, index) => <figure key={image.id}><img className="article-image" src={image.url} alt={image.altText || `${title}, image ${inside.length + index + 1}`} loading="lazy" />{image.sourceCredit && <figcaption>{image.sourceCredit}</figcaption>}</figure>)}</>
+}
 export function NewsCard({ item }: { item: News }) {
   return <article className="news-card"><Link to={'/news/' + item.id} className="card-cover" tabIndex={-1} aria-hidden="true">{item.coverImage ? <img src={item.coverImage.url} alt="" loading="lazy" /> : <span className="image-placeholder">HnV / RESEARCH NOTES</span>}</Link><div className="meta">{monthLabel(item.issueMonth)} <span>·</span> {categoryLabels[item.category] || item.category}</div><h3><Link to={'/news/' + item.id}>{item.title}</Link></h3><p>{item.summary}</p></article>
 }
@@ -40,8 +46,13 @@ export function ProfileLinks({ member }: { member: Member }) {
   const links = [{ kind: 'website', title: 'Website', href: httpsOnly(member.links?.websiteUrl) }, { kind: 'linkedin', title: 'LinkedIn', href: httpsOnly(member.links?.linkedinUrl) }, { kind: 'scholar', title: 'Google Scholar', href: httpsOnly(member.links?.googleScholarUrl) }, { kind: 'email', title: 'Email', href: member.email ? 'mailto:' + member.email : undefined }]
   return <div className="profile-links">{links.filter(l => l.href).map(l => <a key={l.kind} href={l.href} aria-label={`${member.nameEn || member.nameKo}: ${l.title}`} title={l.title} {...(l.kind === 'email' ? {} : { target: '_blank', rel: 'noopener noreferrer' })}><LinkIcon kind={l.kind} /></a>)}</div>
 }
-export function MemberCard({ member }: { member: Member }) {
-  return <article className="member-card"><Link to={'/people/' + member.id} tabIndex={-1} aria-hidden="true"><img className="portrait" src={member.photo?.url || '/images/member-placeholder.svg'} alt="" loading="lazy" /></Link><h3><Link to={'/people/' + member.id}>{member.nameEn || member.nameKo}</Link></h3><p className="muted">{(member.researchKeywords ?? []).join(' · ')}</p><ProfileLinks member={member} /></article>
+export function MemberCard({ member, target }: { member: Member; target?: Ref<HTMLElement> }) {
+  return <article className="member-card" {...(target ? { ref: target, tabIndex: -1, 'aria-label': member.nameEn || member.nameKo, 'data-target': true } : {})}><Link to={'/people/' + member.id} tabIndex={-1} aria-hidden="true"><img className="portrait" src={member.photo?.url || '/images/member-placeholder.svg'} alt="" loading="lazy" /></Link><h3><Link to={'/people/' + member.id}>{member.nameEn || member.nameKo}</Link></h3><p className="muted">{(member.researchKeywords ?? []).join(' · ')}</p><ProfileLinks member={member} /></article>
+}
+/** Faces only; each links to that person's card in the People list. */
+export function Contributors({ members }: { members: Member[] }) {
+  return <ul className="contributors">{members.map(member => { const name = member.nameEn || member.nameKo
+    return <li key={member.id}><Link to={'/people?member=' + member.id} aria-label={name}><img src={member.photo?.url || '/images/member-placeholder.svg'} alt="" loading="lazy" /><span aria-hidden="true">{name}</span></Link></li> })}</ul>
 }
 export function Pagination({ page, total, change, korean = false }: { page: number; total: number; change: (page: number) => void; korean?: boolean }) {
   if (total < 2) return null

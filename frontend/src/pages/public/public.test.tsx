@@ -83,3 +83,42 @@ it('closes the mobile menu after navigation', async () => {
   await user.click(screen.getByRole('button', { name: 'Menu' })); await user.click(screen.getByRole('link', { name: 'People' }))
   await waitFor(() => expect(screen.getByRole('button', { name: 'Menu' }).getAttribute('aria-expanded')).toBe('false'))
 })
+
+const photo = (id: string) => ({ id, url: `/media/${id}.png`, altText: '', width: 1, height: 1, version: 0 })
+it('places managed images in the text once and lists older attachments after it', async () => {
+  const bodyHtml = '<p>One<img data-media-id="5" src="https://evil.test/x.png" onerror="x()">Two</p><p><img data-media-id="99" src="/media/99.png"><img src="https://evil.test/y.png"></p>'
+  openApp('/news/1', () => ({ body: news('1', { bodyHtml, bodyImages: [{ ...photo('5'), sourceCredit: 'Photo by A' }, photo('6')], coverImage: photo('5') } as never) }))
+  await screen.findByText('Photo by A'); const images = [...document.querySelectorAll('.article img')]
+  expect(images.map(image => [image.getAttribute('src'), image.getAttribute('alt')])).toEqual([['/media/5.png', 'News 1, image 1'], ['/media/6.png', 'News 1, image 2']])
+  expect(images[0].closest('.rich-content')).toBeTruthy(); expect(images[0].hasAttribute('onerror')).toBe(false); expect(images[1].closest('figure')).toBeTruthy()
+})
+
+it('shows news contributors as named faces that lead to the People list', async () => {
+  openApp('/news/1', () => ({ body: news('1', { members: [{ ...member, photo: photo('3') }, { ...member, id: '2', nameEn: 'Kim' }] } as never) }))
+  const links = [await screen.findByRole('link', { name: 'Hong' }), screen.getByRole('link', { name: 'Kim' })]
+  expect(links.map(link => [link.getAttribute('href'), link.querySelector('img')!.getAttribute('src')])).toEqual([['/people?member=1', '/media/3.png'], ['/people?member=2', '/images/member-placeholder.svg']])
+})
+
+const alumni = Array.from({ length: 60 }, (_, index) => ({ ...member, id: String(index + 1), nameEn: 'Alum ' + (index + 1), role: index === 55 ? 'PHD' : 'MS', membershipStatus: 'ALUMNI' }))
+const people = (call: { path: string }) => {
+  const url = new URL(call.path, 'http://x'); const number = Number(url.searchParams.get('page')); const id = /^\/public\/members\/(\d+)$/.exec(url.pathname)?.[1]
+  if (id) { const found = alumni.find(item => item.id === id); return found ? { body: found } : problem(404, 'NOT_FOUND') }
+  return url.searchParams.get('membershipStatus') === 'ALUMNI' ? { body: { ...page(alumni.slice(number * 50, number * 50 + 50), 2), page: number } } : { body: page([{ ...member, id: '900', nameEn: 'Current person' }]) }
+}
+it('opens the tab and page that hold the requested person, then scrolls to and focuses the card', async () => {
+  const scroll = vi.fn(); Element.prototype.scrollIntoView = scroll
+  const { user, calls } = openApp('/people?member=56', people); const card = await screen.findByRole('article', { name: 'Alum 56' })
+  await waitFor(() => expect(document.activeElement).toBe(card)); expect(scroll).toHaveBeenCalledWith({ block: 'center' }); expect(location.pathname).toBe('/people')
+  expect(screen.getByRole('button', { name: 'Alumni' }).getAttribute('aria-pressed')).toBe('true'); expect(screen.getByText('2 / 2')).toBeTruthy(); expect(document.querySelectorAll('[data-target]')).toHaveLength(1)
+  await user.click(screen.getByRole('button', { name: 'Previous' })); await screen.findByText('Alum 1'); expect(location.search).toBe('?status=ALUMNI'); expect(document.querySelector('[data-target]')).toBeNull()
+  await user.click(screen.getByRole('button', { name: 'Current members' })); await screen.findByText('Current person'); expect(location.search).toBe(''); expect(calls.every(call => call.method === 'GET')).toBe(true)
+})
+
+it.each(['777', 'abc'])('says that person %s is not listed and still shows the list', async id => {
+  openApp('/people?member=' + id, people); expect((await screen.findByRole('alert')).textContent).toContain('isn’t listed'); expect(await screen.findByText('Current person')).toBeTruthy()
+})
+
+it('offers a retry when looking up a person fails', async () => {
+  let fail = true; const { user } = openApp('/people?member=2', call => fail ? { status: 500 } : people(call))
+  const again = await screen.findByRole('button', { name: 'Try again' }); expect(screen.queryByText(/isn’t listed/)).toBeNull(); fail = false; await user.click(again); expect(await screen.findByRole('article', { name: 'Alum 2' })).toBeTruthy()
+})

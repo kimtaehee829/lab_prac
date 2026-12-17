@@ -6,7 +6,7 @@ export type Resource<T> = { data?: T; error?: Error; loading: boolean; reload: (
 type Result<T> = { path: string; revision: number; data?: T; error?: Error }
 
 /** Data always belongs to the current path: another path's result is never returned. `null` loads nothing. */
-function useLoaded<T>(path: string | null, load: (path: string) => Promise<T>): Resource<T> {
+export function useLoaded<T>(path: string | null, load: (path: string) => Promise<T>): Resource<T> {
   const [result, setResult] = useState<Result<T>>(); const [revision, setRevision] = useState(0)
   const reload = useCallback(() => setRevision(n => n + 1), [])
   useEffect(() => {

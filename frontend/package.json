@@ -12,8 +12,8 @@
   },
   "dependencies": {
     "@dnd-kit/dom": "^0.5.4",
-    "@dnd-kit/helpers": "^0.5.4",
     "@dnd-kit/react": "^0.5.4",
+    "@tiptap/extension-image": "^3.35.2",
     "@tiptap/extension-text-align": "^3.35.2",
     "@tiptap/pm": "^3.35.2",
     "@tiptap/react": "^3.35.2",

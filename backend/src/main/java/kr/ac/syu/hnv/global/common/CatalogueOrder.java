@@ -12,6 +12,7 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.function.ObjIntConsumer;
+import java.util.function.Consumer;
 import java.util.function.ToIntFunction;
 import java.util.stream.Collectors;
 
@@ -33,6 +34,11 @@ public class CatalogueOrder {
 
     public <T extends BaseEntity> OrderResponse reorder(String catalogue, Class<T> type, OrderRequest request,
                                                        ObjIntConsumer<T> assign) {
+        return reorder(catalogue, type, request, assign, ordered -> { });
+    }
+
+    public <T extends BaseEntity> OrderResponse reorder(String catalogue, Class<T> type, OrderRequest request,
+                                                       ObjIntConsumer<T> assign, Consumer<List<T>> validateOrder) {
         lock(catalogue);
         List<T> current = live(type);
         Map<String, T> byId = current.stream().collect(Collectors.toMap(e -> e.getId().toString(), e -> e));
@@ -42,6 +48,7 @@ public class CatalogueOrder {
             T entity = byId.get(item.id());
             if (!seen.add(item.id()) || entity == null || entity.getVersion() != item.version()) throw conflict();
         }
+        validateOrder.accept(request.items().stream().map(item -> byId.get(item.id())).toList());
         for (int i = 0; i < request.items().size(); i++) {
             T entity = byId.get(request.items().get(i).id());
             assign.accept(entity, i);

@@ -114,7 +114,19 @@ public class MemberService {
     }
 
     public OrderResponse reorder(OrderRequest request) {
-        return catalogueOrder.reorder("members", Member.class, request, Member::reorder);
+        return catalogueOrder.reorder("members", Member.class, request, Member::reorder, MemberService::requireGroupSequence);
+    }
+
+    private static void requireGroupSequence(List<Member> ordered) {
+        int previous = -1;
+        for (Member member : ordered) {
+            int group = member.getRole().ordinal() * 2 + (member.getMembershipStatus() == MembershipStatus.CURRENT ? 0 : 1);
+            if (group < previous) {
+                throw CustomException.invalid("Reorder members only within the same role and membership group. "
+                        + "Keep roles PROFESSOR, POSTDOC, PHD, MS, INTEGRATED, UNDERGRADUATE, with CURRENT before ALUMNI in each role.");
+            }
+            previous = group;
+        }
     }
 
     private Stream<Member> search(MembershipStatus status, MemberRole role, String q) {

@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { act, screen, waitFor, within } from '@testing-library/react'
+import { act, screen, waitFor } from '@testing-library/react'
 import { afterEach, describe, expect, it } from 'vitest'
 import { button, closeApp, field, gate, news, openApp, page, problem, richText, settle, site, type Call } from '../../test/app'
 afterEach(closeApp)
@@ -91,18 +91,16 @@ describe('updating content', () => {
   })
 
   it('FR-10 reaches items after the first 50 and shows a selected item missing from the list', async () => {
-    const media = Array.from({ length: 51 }, (_, index) => ({ id: String(index + 1), altText: 'Image ' + (index + 1), url: '/i.png', version: 1 }))
+    const people = Array.from({ length: 51 }, (_, index) => ({ id: String(index + 1), nameKo: '회원' + (index + 1), isVisible: true, version: 1 }))
     const { user, sent } = openApp('/admin/news/12', call => {
       const url = new URL(call.path, 'http://x'); const number = Number(url.searchParams.get('page'))
-      if (url.pathname === '/admin/media') return { body: page(media.slice(number * 50, number * 50 + 50), 2) }
+      if (url.pathname === '/admin/members') return { body: page(people.slice(number * 50, number * 50 + 50), 2) }
       if (call.method === 'PUT') return { body: news('12', { ...call.body, version: 2 }) }
       if (call.path === '/admin/news/12') return { body: news('12', { coverImageId: '99', memberIds: ['77'] }) }
     })
-    const cover = within(await screen.findByRole('group', { name: '대표 이미지' }))
-    await user.click(await cover.findByText(/올려 둔 이미지에서 선택 \(51\)/))
-    expect(cover.getByText(/현재 선택 #99/)).toBeTruthy()
-    await user.click(await cover.findByRole('radio', { name: /Image 51/ })); await user.click(button(/현재 선택 #77.*제거/)); await user.click(button('저장'))
-    await waitFor(() => expect(sent('PUT')[0]?.body).toMatchObject({ coverImageId: '51', memberIds: [] }))
+    await user.click(await screen.findByRole('checkbox', { name: '회원51' })); expect(screen.getByText(/현재 이미지 #99/)).toBeTruthy()
+    await user.click(button(/현재 선택 #77.*제거/)); await user.click(button('저장'))
+    await waitFor(() => expect(sent('PUT')[0]?.body).toMatchObject({ coverImageId: '99', memberIds: ['51'] }))
   })
 
   it('FR-13 validates before saving and attaches server field errors to their inputs', async () => {

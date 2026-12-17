@@ -1,8 +1,9 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { Link, NavLink, Outlet, useLocation, useParams, useSearchParams } from 'react-router-dom'
 import { categories, categoryLabels, isMonth, monthLabel, roles, type HomeData, type Member, type News, type Page, type Role, type Theme } from '../../lib/types'
-import { LoadState, MemberCard, NewsCard, Pagination, ProfileLinks, RichContent, ThemeCard } from '../../components/ui'
-import { pageNumber, usePageInRange, useResource } from '../../lib/useResource'
+import { ArticleBody, Contributors, LoadState, MemberCard, NewsCard, Pagination, ProfileLinks, RichContent, ThemeCard } from '../../components/ui'
+import { api, ApiError } from '../../lib/api'
+import { pageNumber, useLoaded, usePageInRange, useResource } from '../../lib/useResource'
 export function PublicLayout() {
   const location = useLocation(); const [openAt, setOpenAt] = useState<string>(); const open = openAt === location.key
   useEffect(() => { document.documentElement.lang = 'en'; document.title = 'HnV Lab · Sahmyook University'; window.scrollTo(0, 0) }, [location.pathname])
@@ -40,13 +41,41 @@ export function NewsList() {
 export function NewsDetail() {
   const { id } = useParams(); const resource = useResource<News>('/public/news/' + encodeURIComponent(id || ''))
   const item = resource.data
-  return <article className="container article page"><Link className="back-link" to="/news">← All news</Link><LoadState {...resource} retry={resource.reload} />{item && <><p className="eyebrow">{monthLabel(item.issueMonth)} · {categoryLabels[item.category]}</p><h1>{item.title}</h1><p className="article-lead">{item.summary}</p>{item.coverImage && !item.bodyImages?.some(image => image.id === item.coverImage!.id) && <img className="article-image" src={item.coverImage.url} alt={item.coverImage.altText || item.title} />}<RichContent html={item.bodyHtml} markdown={item.bodyMarkdown} />{item.bodyImages?.map((image, index) => <figure key={image.id}><img className="article-image" src={image.url} alt={image.altText || `${item.title}, image ${index + 1}`} loading="lazy" />{image.sourceCredit && <figcaption>{image.sourceCredit}</figcaption>}</figure>)}{!!item.themes?.length && <div className="related"><h2>Related research</h2>{item.themes.map(theme => <Link className="tag" key={theme.id} to={'/research/' + theme.id}>{theme.title}</Link>)}</div>}{!!item.members?.length && <div className="related"><h2>People</h2>{item.members.map(member => <Link className="tag" key={member.id} to={'/people/' + member.id}>{member.nameEn || member.nameKo}</Link>)}</div>}</>}</article>
+  return <article className="container article page"><Link className="back-link" to="/news">← All news</Link><LoadState {...resource} retry={resource.reload} />{item && <><p className="eyebrow">{monthLabel(item.issueMonth)} · {categoryLabels[item.category]}</p><h1>{item.title}</h1><p className="article-lead">{item.summary}</p>{item.coverImage && !item.bodyImages?.some(image => image.id === item.coverImage!.id) && <img className="article-image" src={item.coverImage.url} alt={item.coverImage.altText || item.title} />}<ArticleBody html={item.bodyHtml} markdown={item.bodyMarkdown} images={item.bodyImages} title={item.title} />{!!item.themes?.length && <div className="related"><h2>Related research</h2>{item.themes.map(theme => <Link className="tag" key={theme.id} to={'/research/' + theme.id}>{theme.title}</Link>)}</div>}{!!item.members?.length && <div className="related"><h2>People</h2><Contributors members={item.members} /></div>}</>}</article>
 }
+const peoplePath = (status: string, page: number) => `/public/members?membershipStatus=${status}&size=50&page=${page}`
+type Located = { status: string; page: number; result: Page<Member> }
+const unlisted = () => new ApiError(404, 'NOT_FOUND', 'Not listed')
+/** Finds the list page that shows a member. Only the public API is asked, so hidden and deleted people look the same: not found. */
+async function locate(id: string): Promise<Located> {
+  if (!/^[1-9]\d{0,18}$/.test(id)) throw unlisted()
+  const { membershipStatus: status } = await api<Member>('/public/members/' + id)
+  for (let page = 0, total = 1; page < total; page++) {
+    const result = await api<Page<Member>>(peoplePath(status, page)); total = result.totalPages
+    if (result.items.some(member => member.id === id)) return { status, page, result }
+  }
+  throw unlisted()
+}
+/** `?member=` opens the list at that person; choosing a tab or page afterwards returns to ordinary browsing. */
 export function People() {
-  const [status, setStatus] = useState('CURRENT'); const [page, setPage] = useState(0)
-  const resource = useResource<Page<Member>>(`/public/members?membershipStatus=${status}&size=50&page=${page}`)
-  usePageInRange(page, resource.data?.totalPages, setPage)
-  return <div className="container page"><PageHeading eyebrow="HNV LAB" title="People" description="One lab. Shared curiosity. Meet our research community." /><div className="tabs" aria-label="Membership"><button aria-pressed={status === 'CURRENT'} onClick={() => { setStatus('CURRENT'); setPage(0) }}>Current members</button><button aria-pressed={status === 'ALUMNI'} onClick={() => { setStatus('ALUMNI'); setPage(0) }}>Alumni</button></div><LoadState {...resource} retry={resource.reload} />{resource.data && <>{(Object.keys(roles) as Role[]).map(role => { const members = resource.data!.items.filter(member => member.role === role); return members.length ? <section className="people-group" key={role}><h2>{roles[role]}</h2><div className="member-grid">{members.map(member => <MemberCard key={member.id} member={member} />)}</div></section> : null })}{!resource.data.items.length && <p className="empty">Member profiles will be shared here.</p>}<Pagination page={page} total={resource.data.totalPages} change={setPage} /></>}</div>
+  const [params, setParams] = useSearchParams(); const wanted = params.get('member')
+  const located = useLoaded<Located>(wanted, locate); const found = located.data
+  const missing = !!wanted && located.error instanceof ApiError && [400, 404].includes(located.error.status)
+  const status = found?.status ?? (params.get('status') === 'ALUMNI' ? 'ALUMNI' : 'CURRENT'); const page = found?.page ?? pageNumber(params.get('page'))
+  const list = useResource<Page<Member>>(wanted && !missing ? null : peoplePath(status, page)); const data = found?.result ?? list.data
+  const show = useCallback((status: string, page: number) => setParams({ ...(status === 'ALUMNI' ? { status } : {}), ...(page ? { page: String(page) } : {}) }), [setParams])
+  usePageInRange(page, data?.totalPages, useCallback((next: number) => show(status, next), [show, status]))
+  const card = useRef<HTMLElement>(null)
+  useEffect(() => {
+    if (!found || !card.current) return
+    // A jump, not an animation: it cannot be cut short while the page loads and suits reduced motion.
+    card.current.focus({ preventScroll: true }); card.current.scrollIntoView?.({ block: 'center' })
+  }, [found])
+  return <div className="container page"><PageHeading eyebrow="HNV LAB" title="People" description="One lab. Shared curiosity. Meet our research community." />
+    {missing && <p className="notice" role="alert">This profile isn’t listed on our People page. It may have been removed or is not public.</p>}
+    <div className="tabs" aria-label="Membership"><button aria-pressed={status === 'CURRENT'} onClick={() => show('CURRENT', 0)}>Current members</button><button aria-pressed={status === 'ALUMNI'} onClick={() => show('ALUMNI', 0)}>Alumni</button></div>
+    {wanted && !missing ? <LoadState {...located} retry={located.reload} /> : <LoadState {...list} retry={list.reload} />}
+    {data && <>{(Object.keys(roles) as Role[]).map(role => { const members = data.items.filter(member => member.role === role); return members.length ? <section className="people-group" key={role}><h2>{roles[role]}</h2><div className="member-grid">{members.map(member => <MemberCard key={member.id} member={member} target={found && member.id === wanted ? card : undefined} />)}</div></section> : null })}{!data.items.length && <p className="empty">Member profiles will be shared here.</p>}<Pagination page={page} total={data.totalPages} change={next => show(status, next)} /></>}</div>
 }
 export function MemberDetail() {
   const { id } = useParams(); const resource = useResource<Member & { themes?: Theme[]; news?: News[] }>('/public/members/' + encodeURIComponent(id || '')); const member = resource.data

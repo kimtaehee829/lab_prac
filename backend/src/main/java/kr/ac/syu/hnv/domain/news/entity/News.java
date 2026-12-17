@@ -110,7 +110,7 @@ public class News extends BaseEntity {
         issueMonth = request.issueMonth();
         category = request.category();
         bodyMarkdown = Texts.orEmpty(request.bodyMarkdown());
-        bodyHtml = RichText.sanitize(request.bodyHtml(), 50000);
+        bodyHtml = RichText.sanitize(request.bodyHtml(), 50000, references.managedImageUrls());
         coverImage = references.coverImage();
         replace(bodyImages, references.bodyImages());
         replace(members, references.members());

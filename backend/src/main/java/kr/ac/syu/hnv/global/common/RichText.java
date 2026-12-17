@@ -9,17 +9,19 @@ import org.jsoup.safety.Cleaner;
 import org.jsoup.safety.Safelist;
 
 import java.util.Locale;
+import java.util.Map;
 import java.util.Set;
 
 /** Only server-sanitized HTML is persisted. Images remain managed media relationships. */
 public final class RichText {
-    private static final Cleaner CLEANER = new Cleaner(Safelist.none()
+    private static final Safelist TEXT_ALLOWLIST = Safelist.none()
             .addTags("p", "br", "strong", "b", "em", "i", "s", "strike", "u", "h2", "h3",
                     "ul", "ol", "li", "blockquote", "a")
             .addAttributes(":all", "style")
             .addAttributes("a", "href", "title")
             .addProtocols("a", "href", "http", "https", "mailto")
-            .addEnforcedAttribute("a", "rel", "nofollow noopener noreferrer"));
+            .addEnforcedAttribute("a", "rel", "nofollow noopener noreferrer");
+    private static final Cleaner CLEANER = new Cleaner(TEXT_ALLOWLIST);
     private static final Set<String> ALIGNMENTS = Set.of("left", "center", "right");
     private static final Parser MARKDOWN = Parser.builder().build();
     private static final HtmlRenderer RENDERER = HtmlRenderer.builder().build();
@@ -27,6 +29,15 @@ public final class RichText {
     private RichText() { }
 
     public static String sanitize(String html, int visibleLimit) {
+        return sanitizeDocument(html, visibleLimit, null);
+    }
+
+    /** News only: URLs must come from live media locked by relationship validation. */
+    public static String sanitize(String html, int visibleLimit, Map<String, String> managedImages) {
+        return sanitizeDocument(html, visibleLimit, Map.copyOf(managedImages));
+    }
+
+    private static String sanitizeDocument(String html, int visibleLimit, Map<String, String> managedImages) {
         if (Texts.isBlank(html)) return null;
         var dirty = Jsoup.parseBodyFragment(html);
         for (Element element : dirty.getAllElements()) {
@@ -40,7 +51,24 @@ public final class RichText {
             element.removeAttr("style");
             if (ALIGNMENTS.contains(alignment)) element.attr("style", "text-align: " + alignment);
         }
-        var clean = CLEANER.clean(dirty);
+        Cleaner cleaner = CLEANER;
+        if (managedImages != null) {
+            for (Element image : dirty.select("img")) {
+                String id = image.attr("data-media-id");
+                if (!id.matches("[1-9][0-9]{0,18}") || !managedImages.containsKey(id)) {
+                    throw CustomException.invalid("Each inline image needs a live data-media-id included in bodyImageIds.");
+                }
+                String alt = image.attr("alt");
+                if (alt.length() > 300) throw CustomException.invalid("Inline image alt text cannot exceed 300 characters.");
+                // Discard every supplied attribute, including src, before writing canonical values.
+                image.clearAttributes();
+                image.attr("data-media-id", id).attr("src", managedImages.get(id)).attr("alt", alt);
+            }
+            // This private allowlist is used only after every image has passed the mapping check.
+            cleaner = new Cleaner(new Safelist(TEXT_ALLOWLIST).addTags("img")
+                    .addAttributes("img", "data-media-id", "src", "alt"));
+        }
+        var clean = cleaner.clean(dirty);
         clean.outputSettings().prettyPrint(false);
         String result = clean.body().html();
         if (visibleText(result).length() > visibleLimit) {

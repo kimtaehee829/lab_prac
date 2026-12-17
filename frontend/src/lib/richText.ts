@@ -1,8 +1,11 @@
 import createDOMPurify from 'dompurify'
 import { micromark } from 'micromark'
+import type { Media } from './types'
 
 /** The same formatting the server accepts. Anything else is removed, keeping its text where that is safe. */
 const TAGS = ['p', 'br', 'strong', 'b', 'em', 'i', 's', 'strike', 'u', 'h2', 'h3', 'ul', 'ol', 'li', 'blockquote', 'a']
+/** Marks an image inside rich text with the ID of the managed upload it shows. */
+const IMAGE_ID = 'data-media-id'
 const ALIGNMENTS = ['left', 'center', 'right']
 export const isSafeLink = (href: string) => /^(https?:\/\/|mailto:)[^\s]+$/i.test(href)
 
@@ -18,18 +21,58 @@ purifier.addHook('afterSanitizeAttributes', node => {
   if (!isSafeLink(href)) node.removeAttribute('href')
   else if (/^http/i.test(href)) { node.setAttribute('target', '_blank'); node.setAttribute('rel', 'noopener noreferrer') }
 })
-export const sanitizeHtml = (html: string) => purifier.sanitize(html, { ALLOWED_TAGS: TAGS, ALLOWED_ATTR: ['href', 'style'], ALLOW_DATA_ATTR: false, ALLOW_ARIA_ATTR: false })
+const limits = { ALLOW_DATA_ATTR: false, ALLOW_ARIA_ATTR: false }
+/**
+ * `media` lists the managed images that came with this content from the API. An image is kept only when its ID is in
+ * that list, and its address always comes from the list, never from the HTML. Without a list no image is allowed.
+ */
+export function sanitizeHtml(html: string, media: Media[] = []): string {
+  if (!media.length) return purifier.sanitize(html, { ...limits, ALLOWED_TAGS: TAGS, ALLOWED_ATTR: ['href', 'style'] })
+  const { body } = parse(purifier.sanitize(html, { ...limits, ALLOWED_TAGS: [...TAGS, 'img'], ALLOWED_ATTR: ['href', 'style', 'src', 'alt', IMAGE_ID] }))
+  body.querySelectorAll(`[src], [alt], [${IMAGE_ID}]`).forEach(item => { if (item.tagName !== 'IMG') for (const name of ['src', 'alt', IMAGE_ID]) item.removeAttribute(name) })
+  body.querySelectorAll('img').forEach(item => {
+    const known = media.find(other => other.id === item.getAttribute(IMAGE_ID))
+    if (!known) { item.remove(); return }
+    const alt = item.getAttribute('alt') || known.altText || ''
+    for (const { name } of [...item.attributes]) item.removeAttribute(name)
+    item.setAttribute(IMAGE_ID, known.id); item.setAttribute('src', known.url); item.setAttribute('alt', alt)
+  })
+  return body.innerHTML
+}
 
 // DOMParser documents are inert: scripts do not run and images are not requested.
 const parse = (html: string) => new DOMParser().parseFromString(html, 'text/html')
 export const textOf = (html: string) => parse(html).body.textContent || ''
 /** The editor stores only the address of a link, so attributes added for visitors must not look like a change. */
-export function editorHtml(html: string) {
-  const { body } = parse(sanitizeHtml(html))
+export function editorHtml(html: string, media: Media[] = []) {
+  const { body } = parse(sanitizeHtml(html, media))
   body.querySelectorAll('a').forEach(link => { link.removeAttribute('target'); link.removeAttribute('rel') })
   return body.innerHTML
 }
-export const isBlankHtml = (html: unknown) => typeof html !== 'string' || !textOf(html).trim()
+/** Managed images in document order, each once. */
+export const imageIdsIn = (html: string) => [...new Set([...parse(html).querySelectorAll(`img[${IMAGE_ID}]`)].map(item => item.getAttribute(IMAGE_ID)!).filter(Boolean))]
+export const isBlankHtml = (html: unknown) => typeof html !== 'string' || (!textOf(html).trim() && !imageIdsIn(html).length)
+/** Adds images that were attached before images could be placed inside the text, so they can be edited in place. */
+export function withAttachments(html: string, ids: string[], media: Media[]) {
+  const inside = imageIdsIn(html); const { body } = parse(html)
+  for (const id of ids) {
+    const item = media.find(other => other.id === id)
+    if (!item || inside.includes(id)) continue
+    const image = body.ownerDocument.createElement('img'); image.setAttribute(IMAGE_ID, id); image.setAttribute('src', item.url); image.setAttribute('alt', item.altText || '')
+    const line = body.ownerDocument.createElement('p'); line.append(image); body.append(line)
+  }
+  return body.innerHTML
+}
+/** Public article HTML: every image gets a description from its context, and a stored credit stays visible. */
+export function articleHtml(html: string, media: Media[], title: string) {
+  const { body } = parse(sanitizeHtml(html, media))
+  body.querySelectorAll('img').forEach((item, index) => {
+    if (!item.getAttribute('alt')) item.setAttribute('alt', `${title}, image ${index + 1}`)
+    const credit = media.find(other => other.id === item.getAttribute(IMAGE_ID))?.sourceCredit
+    if (credit) { const note = body.ownerDocument.createElement('small'); note.className = 'image-credit'; note.textContent = credit; item.after(note) }
+  })
+  return body.innerHTML
+}
 
 /** Markdown that rich text cannot hold exactly: code, rules, images, raw HTML and deep or top-level headings. */
 export function losesFormatting(markdown: string) {

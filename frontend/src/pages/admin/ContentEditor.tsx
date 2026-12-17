@@ -27,13 +27,13 @@ export function ContentEditor({ kind }: { kind: Kind }) {
 }
 
 function EditorForm({ kind, row, messages, onCreated }: { kind: Kind; row?: Row; messages?: Messages; onCreated: (row: Row, messages: Messages) => void }) {
-  const definitions = fields[kind]; const catalog = useCatalog(definitions)
+  const definitions = fields[kind]; const catalog = useCatalog(definitions, row)
   const [initial] = useState(() => row ? toValues(definitions, row, defaults(kind)) : defaults(kind))
   const editor = useEditor(definitions, initial, messages); const form = useInvalidFocus(editor.focusRequest)
   const [version, setVersion] = useState(row?.version); const [status, setStatus] = useState<Status>(row?.status || 'DRAFT')
   const alive = useRef(true); useEffect(() => { alive.current = true; return () => { alive.current = false } }, [])
   const path = `/admin/${kind}/${row?.id}`
-  const adopt = (saved: Row) => { setVersion(saved.version); if (saved.status) setStatus(saved.status) }
+  const adopt = (saved: Row) => { catalog.learn(saved); setVersion(saved.version); if (saved.status) setStatus(saved.status) }
   const patch = (id: string, next: Status, current?: number) => api<Row>(`/admin/news/${id}/status`, json('PATCH', { status: next, version: current }))
 
   async function create(target?: Status) {

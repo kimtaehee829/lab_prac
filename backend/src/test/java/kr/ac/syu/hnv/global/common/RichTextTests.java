@@ -1,9 +1,41 @@
 package kr.ac.syu.hnv.global.common;
 
 import org.junit.jupiter.api.Test;
+import java.util.Map;
 import static org.assertj.core.api.Assertions.*;
 
 class RichTextTests {
+    @Test void managedImagesAreCanonicalizedInPlaceAndHaveOnlyBoundedPlainAltAndIdentityAttributes() {
+        String source = "<p>Before<img data-media-id='7' src='javascript:evil()' alt='A &quot;quote&quot; &lt;tag&gt;' "
+                + "onerror='evil()' srcset='https://evil/2x' style='text-align:right' width='10'>After</p>"
+                + "<p>Between</p><img data-media-id='9' src='data:image/png;base64,evil'><p>End</p>";
+        var urls = Map.of("7", "https://media.example/7.png", "9", "https://media.example/9.png");
+        String clean = RichText.sanitize(source, 50000, urls);
+        var document = org.jsoup.Jsoup.parseBodyFragment(clean);
+        var images = document.select("img");
+        assertThat(images).hasSize(2);
+        assertThat(images.get(0).attr("src")).isEqualTo(urls.get("7"));
+        assertThat(images.get(0).attr("alt")).isEqualTo("A \"quote\" <tag>");
+        assertThat(images.get(0).attributes().asList().stream().map(org.jsoup.nodes.Attribute::getKey))
+                .containsExactlyInAnyOrder("data-media-id", "src", "alt");
+        assertThat(clean).startsWith("<p>Before<img").contains("After</p><p>Between</p><img").endsWith("<p>End</p>");
+        assertThat(clean).doesNotContain("javascript:", "base64", "evil", "onerror", "srcset", "style", "width");
+        assertThat(RichText.sanitize(clean, 50000, urls)).isEqualTo(clean);
+        assertThat(RichText.hasMeaningfulText("<img data-media-id='7' src='https://media.example/7.png' alt='Words'>", "Legacy")).isFalse();
+        assertThat(RichText.sanitize(source, 50000)).doesNotContain("<img");
+    }
+
+    @Test void managedImagesRejectMissingUnknownNoncanonicalIdsAndOversizedAlt() {
+        for (String image : new String[]{"<img src='https://foreign/image.png'>", "<img data-media-id='8' src='https://foreign/image.png'>",
+                "<img data-media-id='07' src='x'>", "<img data-media-id='-7' src='x'>", "<img data-media-id='7 ' src='x'>",
+                "<img data-media-id='9999999999999999999999' src='x'>"}) {
+            assertThatThrownBy(() -> RichText.sanitize(image, 50000, Map.of("7", "https://media.example/7.png")))
+                    .hasMessageContaining("data-media-id");
+        }
+        assertThatThrownBy(() -> RichText.sanitize("<img data-media-id='7' alt='"+"a".repeat(301)+"'>", 50000,
+                Map.of("7", "https://media.example/7.png"))).hasMessageContaining("300");
+    }
+
     @Test void preservesEditorFormattingAndEmptyParagraphsWhileRemovingExecutableContent() {
         String html = RichText.sanitize("<p align='center' onclick='evil()'><strong>B</strong><b>b</b><em>I</em><i>i</i>"
                 + "<s>S</s><strike>s</strike><u>U</u><br>text</p><p><br></p><h2>Heading</h2><h3>Small</h3>"
