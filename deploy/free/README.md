@@ -17,6 +17,6 @@ These scripts do not install tools, change execution policy, delete data or crea
 
 Use the existing Hobby team, project hnv-lab-prac, GitHub kimtaehee829/lab_prac, root frontend, frameworkVite, build npm run build, outputdist. Set production BACKEND_URL to the current HTTPS tunnel origin. Do not activate Pro trials/add-ons or set preview to the production API. Existing vercel.mjs handles API rewrites and SPA paths.
 
-Setup is awaiting Vercel's GitHub login connection. No deployment URL is claimed until a real build and external API/image/login/upload/download checks complete. Large external-rewrite uploads must be checked on this exact free path; Vercel Function limits do not by themselves determine external-rewrite behavior.
+Live site: https://hnv-lab-prac.vercel.app (GitHub connection and production deployment complete). Public routes, 11 images, 3 attachment downloads with local byte comparison, secure cookies and anonymous access denial passed. Frontend lint, 123 tests and build passed; npm audit reports zero vulnerabilities. Authenticated uploads and login with the real administrator password still require owner verification. An anonymous 20 MiB request returned 401; this does not establish authenticated upload capacity. See docs/NO_COST_DEPLOYMENT.md for current results.
 
 Official references: https://developers.cloudflare.com/tunnel/get-started/quick-tunnels/ and https://vercel.com/docs/plans/hobby .

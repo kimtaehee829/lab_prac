@@ -1,32 +1,49 @@
-# 비용 없는 연습 배포 준비
+# HnV 무료 연습 배포
 
-2026-12-18 · 사용자 제약: 돈을 지불하지 않는다. 유료 플랜·무료 체험 후 유료 전환·사용량 초과 종량제는 선택하지 않는다. 현재 과금 가능한 리소스는 만들지 않았다. 앞선 Cloud Run/R2 준비는 채택되지 않았고 작업자로 배정되지 않았다.
+2026-12-18 기준 공개 주소: https://hnv-lab-prac.vercel.app
+관리자 로그인: https://hnv-lab-prac.vercel.app/admin/login
 
-## 현재 기능을 유지하는 후보
+Vercel Hobby에서 프런트엔드를 제공하고, 현재 Windows PC에서 Spring API·MySQL·업로드 파일을 운영합니다. Cloudflare Quick Tunnel이 별도 API(18082)를 HTTPS로 연결합니다. 유료 리소스, Pro 체험, 클라우드 DB·스토리지는 생성하지 않았습니다. 기존 로컬 API(18080)와 Vite(5173)는 유지했습니다.
 
-Vercel Hobby에 프론트만 배포하고, Spring/MySQL/업로드 파일은 현재 PC에서 실행한다. Cloudflare Quick Tunnel로 Spring의 HTTPS 주소를 만들고 Vercel 외부 rewrite로 API를 전달한다. 별도 DB나 저장소 계정·도메인 구매가 필요하지 않다. 이 경로는 PC가 켜져 있고 서버·터널이 동작할 때만 API를 사용할 수 있다. PC를 꺼도 접속해야 하는지는 사용자 답변 대기다.
+## 실행과 재시작
 
-Quick Tunnel은 개발/테스트용이며 계정·도메인 없이 임시URL을 제공한다. 터널을 다시 시작하면 주소가 바뀌므로 Vercel 환경변수와 배포를 갱신해야 한다. 가동시간 보장은 없다. Vercel Hobby는 무료이며 한도를 넘으면 일반적으로 이용이 중지된다. 실제 연구실 상시 운영으로 전환할 때는 플랜의 용도와 운영조건을 다시 확인한다.
+PC·MySQL·Spring·터널이 실행 중이어야 데이터가 표시됩니다. PC를 종료하면 API를 사용하는 기능은 작동하지 않습니다. Quick Tunnel은 개발용 임시 주소이며 가동시간을 보장하지 않습니다.
 
-## 실제 적용 전 준비할 것
+C:\hnvWeb에서 다음 명령을 사용합니다.
 
-1. PC 가동 조건을 사용자에게 확인한다. 기존 DB·계정·파일은 보존한다.
-2. 공식 cloudflared를 설치하고 현재API만 터널링한다. MySQL 포트를 공개하지 않는다. 유료 플랜·체험을 활성화하지 않는다.
-3. 외부HTTPS에서 세션쿠키 Secure/HttpOnly, CSRF, 로그아웃과 비밀번호 변경 무효화를 확인한다. PC의 local프로필은 개발용이므로 외부접속에 필요한 쿠키설정은 별도로 지정한다.
-4. 이미지URL은 브라우저에서 열 수 있는 HTTPS로 파생하거나 /media 프록시를 추가한다. 현재127.0.0.1 이미지주소를 외부 배포에 그대로 쓰면 안 된다.
-5. Vercel Hobby 프로젝트에 GitHub 저장소를 연결하고 Root Directory=frontend, Vite, dist 설정. 실제 터널주소를 BACKEND_URL에 넣는다. 무료플랜을 선택하고 Pro체험/유료애드온은 선택하지 않는다. Preview는 운영PC API로 자동 대체하지 않는다.
-6. 실제외부주소에서 로그인/이미지5MiB/첨부20MiB 업로드·다운로드와 비공개문서404를 검증한다. 외부rewrites는 Vercel Function과 다르므로 Function용 본문제한 설명만으로 통과를 가정하지 않는다. 실패하면 무료경로에서 가능한 대안을 검토하고, 유료플랜으로 자동전환하지 않는다.
-7. 공개주소와 종료/재시작 절차를 기록한다. 백업과 업로드파일은 PC의 기존보관위치를 유지한다.
+```powershell
+powershell -NoProfile -File .\deploy\free\start.ps1
+powershell -NoProfile -File .\deploy\free\stop.ps1
+```
 
-## PC를 끄는 구성이 필요한 경우
+start는 정상 실행 중인 기록을 재사용합니다. stop은 기록한 전용 API·터널 프로세스만 확인 후 종료하며 MySQL·로컬 API·Vite·데이터는 삭제하지 않습니다. 실행 조건과 도구 경로는 deploy/free/README.md를 확인합니다.
 
-무료 Spring호스팅·MySQL호환DB·파일저장소를 별도로 정해야 한다. 현재 Java/API와 최대2,500만화소 이미지처리에는 약1GB이상의 메모리를 계획했으므로512MB무료인스턴스에 그대로 배포한다고 보장하지 않는다. 무료DB/저장소의휴면·용량제한과MySQL호환성, 호스팅의외부DB포트허용을 실제로확인해야 한다. 계정/서비스선택 전 원격리소스 생성이나 데이터이전을 하지 않는다.
+터널을 다시 시작하여 주소가 바뀌면 Vercel 프로젝트 hnv-lab-prac의 Production 환경변수 BACKEND_URL을 새 HTTPS origin으로 바꾸고 재배포해야 합니다. 실행 상태와 주소는 backend/build/free-deployment/state.json에 있습니다. 로그와 상태 파일은 Git에서 제외합니다.
 
-## 공식 확인 근거
+## 배포 설정
 
-- https://developers.cloudflare.com/tunnel/get-started/quick-tunnels/ : 계정·도메인 불필요, 임시주소, 재시작시주소변경, 개발용/가동시간비보장.
-- https://vercel.com/docs/plans/hobby : 무료플랜과 한도초과시중지정책.
-- https://render.com/pricing : 무료인스턴스512MB.
-- https://render.com/docs/free : 유휴중지와 로컬파일유실, 무료DB기간제한.
+- GitHub: kimtaehee829/lab_prac, Vercel Hobby 팀: taehee13.
+- Root Directory: frontend, Framework: Vite, Build: npm run build, Output: dist.
+- frontend/vercel.mjs에서 공식 @vercel/config의 deploymentEnv·routes.rewrite를 사용해 API origin을 라우팅 환경변수로 참조합니다. /api 경로 다음에 SPA fallback을 적용합니다.
+- Production은 BACKEND_URL을 사용합니다. Preview는 별도 PREVIEW_BACKEND_URL이 필요하며 운영 API로 자동 연결하지 않습니다. 현재 Preview 배포는 비활성화했습니다.
+- DB 비밀번호와 루트 .env는 PC에만 두며 Vercel·GitHub에 업로드하지 않습니다. MySQL 포트를 공개하지 않습니다.
+- 기존 관리자 ID와 변경한 비밀번호를 그대로 사용합니다. 초기화하지 않았습니다. 외부 API는 Secure·HttpOnly·SameSite=Lax의 __Host-HNVSESSION 쿠키를 사용합니다.
 
-사용자가 PC 가동 조건을 승인했다. 공식cloudflared2026.12.2를 검증·설치하고 Quick Tunnel과18082의별도API를 시작했다. HTTPS공개홈200과Secure/HttpOnly/SameSiteLax쿠키를 확인했다. 기존18080/5173과DB·파일은 유지한다. Vercel로그인과Hobby플랜확인 완료; GitHub로그인연결이 없어 프로젝트연동400으로 거절됐고, 프로젝트·사이트배포는 아직없다. 사용자GitHub연결대기. deploy/free에 재시작·종료스크립트와절차를 준비했다.
+## 실제 확인 결과
+
+배포 dpl_54RKtf2DmvfqbgynsKDVL4HYU61k가 READY이며 공개 도메인에서 확인했습니다. 배포 코드 기준은 기능 브랜치 feat/free-practice-deployment의 114a3d8입니다. 문서 후속 커밋은 배포 코드에 영향을 주지 않습니다. main 반영은 PR 병합으로 진행합니다.
+
+- /, /news, /people, /research, /admin/login 직접 접속 200.
+- 공개 API 정상 및 Cache-Control: no-store 확인.
+- 공개 이미지 11개 정상, 첨부파일 3개 다운로드 및 로컬 원본과 SHA256 일치.
+- 보안 세션 쿠키 속성 확인, 비로그인 관리자 API 401, 존재하지 않는 첨부파일 404.
+- 비로그인 20 MiB 파일 요청도 401. 이는 인증된 대용량 업로드 성공을 증명하지 않습니다.
+- 프런트엔드 lint·123개 테스트·build 통과, npm audit 취약점 0건.
+
+남은 수동 확인: 실제 관리자 계정으로 로그인하여 이미지와 사무 문서 업로드, 저장, 공개 화면 다운로드를 확인합니다. 현재 비밀번호는 사용자만 알고 있으므로 자동 검증을 위해 요구하거나 재설정하지 않았습니다. 실제 경로에서 업로드 제한이 발견되면 무료 구성 내에서 조정하며 유료 플랜으로 자동 전환하지 않습니다.
+
+## 공식 참고
+
+- https://developers.cloudflare.com/tunnel/get-started/quick-tunnels/
+- https://vercel.com/docs/plans/hobby
+- https://vercel.com/docs/project-configuration/vercel-ts
