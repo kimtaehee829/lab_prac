@@ -1,5 +1,18 @@
 # HnV 실행·배포 준비
 
+## 최신: 비용 없는 연습 배포 (2026-12-18)
+
+사용자는 비용지불 없이 PC가켜져있을때만 접속하는 구성을 승인했다. Vercel Hobby→무료Quick Tunnel→PC의Spring18082→기존MySQL/파일을 사용한다. Cloud Run/R2·유료플랜·Pro체험은 채택하지 않는다. 아래 GitHub미인증 등 이전기록보다 이항목이 우선한다.
+
+- GitHub main/V5 머지와자동검증완료, gh/Vercel로그인완료. Vercel팀taehee13의Hobby확인. 기존portfolio프로젝트는수정하지않았다.
+- 공식cloudflared설치/SHA256확인과별도API시작완료. 외부HTTPS공개홈200,Secure/HttpOnly/SameSiteLax쿠키확인. 계정초기화없음.
+- Vercel계정의GitHub연결이없어프로젝트생성·연동이400으로거절됐다. 사용자GitHub연결대기이며Vercel사이트는아직없다.
+- 연결후프로젝트hnv-lab-prac,레포kimtaehee829/lab_prac,RootDirectory frontend,Vite,npm run build,dist. Production BACKEND_URL은backend/build/free-deployment/state.json의현재tunnelUrl. Preview는생성하지않으며운영API로자동대체하지않는다. DB비밀번호/.env를Vercel에올리지않는다.
+- 실제배포후공개/SPA/이미지/로그인CSRF/添付20MiB/비공개404검증이필요하다. 외부rewrite제한은실제경로에서확인하고실패시유료로전환하지않는다.
+- 실행·종료는deploy/free/start.ps1과stop.ps1. 기존5173/18080은계속사용한다. 터널재시작시주소가바뀌면Vercel환경변수수정·재배포가필요하다. 자세한설명NO_COST_DEPLOYMENT.md와deploy/free/README.md.
+
+아래는 이전 배포 후보·설정의 기록이다.
+
 실제 앱·Git 루트는 `C:\hnvWeb`이다. 현재 외부 서비스 배포는 하지 않았다. 최신 구현 상태는 IMPLEMENTATION_STATUS.md, backend의 실행·초기 계정 설정은 후속 구현 보고서를 함께 확인한다.
 
 ## 로컬 MySQL
