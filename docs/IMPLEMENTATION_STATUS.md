@@ -19,13 +19,13 @@
 
 ## 최종 리뷰
 
-Claude가 백엔드를 리뷰했고(심각 0, 중간 3, 낮음 4) 7건 모두 수정했다. 근거: reviews/CLAUDE_BACKEND_REVIEW.md, reviews/BACKEND_REVIEW_FIXES.md. 수정은 Codex가 시작하고 Claude가 마무리했으므로 Codex의 검토가 남아 있다.
+Claude가 백엔드를 리뷰했고(심각 0, 중간 3, 낮음 4) 7건 모두 수정했다. 근거: reviews/CLAUDE_BACKEND_REVIEW.md, reviews/BACKEND_REVIEW_FIXES.md. Codex가 인계된 62352ef·35e0eb6·0771aee와 주요 인증·저장소 코드를 검토했으며 작업을 막는 문제를 발견하지 못했다. 실제 MySQL 교착, S3·Docker·Vercel은 검증 범위 밖이다.
 
 ## 외부 연결 대기
 
-- C:\hnvWeb\.env의 정보로 로컬 MySQL 접속을 확인했다. 본 DB hnv와 관리자 계정은 아직 만들지 않았다.
+- C:\hnvWeb\.env의 정보로 본 DB hnv를 생성하고 V1·V2 마이그레이션과 최초 관리자 생성을 완료했다. 브라우저에서 초기 로그인→필수 비밀번호 변경 화면을 확인했다. 새 비밀번호 지정은 사용자에게 남겨 뒀다.
 - GitHub 연결 앱의 Contents 쓰기는 403 Resource not accessible by integration. 로컬 gh auth status도 미로그인이다. 초기 push는 실패했고 이후 코드는 로컬 커밋으로 보존했다.
 - Vercel·API 서버·운영 DB·S3 서비스의 실제 연결 설정이 필요하다. 업로드·운영 배포는 수행하지 않았다.
-- 로컬 검증 주소 http://127.0.0.1:5173 은 독립 H2 DB이며 실제 MySQL과 다르다. 실행 정보는 LOCAL_PREVIEW.md를 참고한다.
+- 로컬 주소 http://127.0.0.1:5173 은 최신 Spring과 실제 MySQL hnv DB에 연결된다. 실행 정보는 LOCAL_PREVIEW.md를 참고한다.
 
 자세한 근거: reviews/INTEGRATION_CHECK.md, reviews/CLAUDE_FRONTEND_FIXES.md, reviews/BACKEND_IMPLEMENTATION.md.
