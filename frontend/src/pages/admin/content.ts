@@ -1,0 +1,141 @@
+import { categories, categoriesKo, currentMonth, isMonth, rolesKo, type Status } from '../../lib/types'
+import type { FieldError } from '../../lib/api'
+
+export type Row = Record<string, unknown> & { id: string; version: number; status?: Status; isVisible?: boolean; title?: string; nameKo?: string; issueMonth?: string; updatedAt?: string }
+/** Form state. Numbers and comma lists stay text while editing, so they can be cleared and retyped. */
+export type Value = string | boolean | string[] | null
+export type Values = Record<string, Value>
+export type Kind = 'news' | 'members' | 'themes'
+export type PickerType = 'members' | 'themes' | 'news' | 'images'
+export type Field = {
+  key: string; label: string; required?: boolean; max?: number; maxItems?: number; options?: [string, string][]
+  type?: 'text' | 'textarea' | 'markdown' | 'select' | 'checkbox' | 'number' | 'month' | 'email' | 'url' | 'csv' | 'media' | PickerType
+  /** Only items that are currently public may be linked. */
+  publicOnly?: boolean
+}
+export type Errors = Record<string, string>
+
+export const names: Record<Kind, string> = { news: '뉴스', members: '연구원', themes: '연구 테마' }
+const common: Field[] = [{ key: 'sortOrder', label: '표시 순서 (0~9999)', type: 'number' }, { key: 'isVisible', label: '공개', type: 'checkbox' }]
+export const fields: Record<Kind, Field[]> = {
+  news: [
+    { key: 'title', label: '제목 (공개용 영어)', required: true, max: 150 },
+    { key: 'summary', label: '요약 (공개용 영어) · 공개 시 필수', type: 'textarea', max: 300 },
+    { key: 'issueMonth', label: '발행 월 (YYYY-MM)', type: 'month', required: true },
+    { key: 'category', label: '분류', type: 'select', options: categories.map(value => [value, categoriesKo[value]]) },
+    { key: 'bodyMarkdown', label: '본문 · Markdown (공개용 영어) · 공개 시 필수', type: 'markdown', max: 50000 },
+    { key: 'coverImageId', label: '대표 이미지', type: 'media' },
+    { key: 'bodyImageIds', label: '본문 이미지', type: 'images', maxItems: 20 },
+    { key: 'memberIds', label: '관련 연구원', type: 'members', maxItems: 100 },
+    { key: 'themeIds', label: '관련 연구 테마', type: 'themes', maxItems: 20 },
+  ],
+  members: [
+    { key: 'nameKo', label: '한글 이름', required: true, max: 100 },
+    { key: 'nameEn', label: '영문 이름 · 공개 시 필수', max: 100 },
+    { key: 'role', label: '역할', type: 'select', options: Object.entries(rolesKo) },
+    { key: 'membershipStatus', label: '구성 상태', type: 'select', options: [['CURRENT', '현재 구성원'], ['ALUMNI', '졸업생']] },
+    { key: 'bio', label: '소개 (공개용 영어)', type: 'textarea', max: 5000 },
+    { key: 'researchKeywords', label: '연구 키워드 · 쉼표로 구분, 최대 10개', type: 'csv' },
+    { key: 'photoId', label: '프로필 사진', type: 'media' },
+    { key: 'email', label: '이메일', type: 'email', max: 254 },
+    { key: 'showEmail', label: '이메일 공개', type: 'checkbox' },
+    { key: 'websiteUrl', label: '개인 홈페이지 URL (https)', type: 'url', max: 2048 },
+    { key: 'linkedinUrl', label: 'LinkedIn 프로필 URL', type: 'url', max: 2048 },
+    { key: 'googleScholarUrl', label: 'Google Scholar 프로필 URL', type: 'url', max: 2048 },
+    ...common,
+  ],
+  themes: [
+    { key: 'title', label: '제목 (공개용 영어)', required: true, max: 100 },
+    { key: 'summary', label: '한 줄 설명 (공개용 영어) · 공개 시 필수', type: 'textarea', max: 300 },
+    { key: 'descriptionMarkdown', label: '상세 소개 · Markdown (공개용 영어) · 공개 시 필수', type: 'markdown', max: 20000 },
+    { key: 'imageId', label: '대표 이미지', type: 'media' },
+    { key: 'memberIds', label: '참여 연구원', type: 'members', maxItems: 100 },
+    ...common,
+  ],
+}
+export const siteFields: Field[] = [
+  { key: 'labName', label: '연구실명', required: true, max: 100 },
+  { key: 'affiliation', label: '대학·학부 소속 (공개용 영어)', required: true, max: 200 },
+  { key: 'headline', label: '메인 제목 (공개용 영어)', required: true, max: 150 },
+  { key: 'introduction', label: '소개 (공개용 영어)', type: 'textarea', required: true, max: 3000 },
+  { key: 'heroImageId', label: '대표 이미지', type: 'media' },
+  { key: 'heroImageAlt', label: '대표 이미지 대체 텍스트 (영어) · 비우면 이미지에 저장된 설명 사용', max: 300 },
+  { key: 'featuredThemeIds', label: '추천 연구 테마', type: 'themes', maxItems: 3, publicOnly: true },
+  { key: 'featuredNewsIds', label: '추천 뉴스', type: 'news', maxItems: 3, publicOnly: true },
+]
+const publicRequired: Record<Kind, Record<string, string>> = {
+  news: { summary: '공개하려면 요약을 입력해 주세요.', bodyMarkdown: '공개하려면 본문을 입력해 주세요.' },
+  members: { nameEn: '공개하려면 영문 이름을 입력해 주세요.' },
+  themes: { summary: '공개하려면 한 줄 설명을 입력해 주세요.', descriptionMarkdown: '공개하려면 상세 소개를 입력해 주세요.' },
+}
+const isList = (field: Field) => ['members', 'themes', 'news', 'images'].includes(field.type || '')
+const emptyValue = (field: Field): Value => isList(field) ? [] : field.type === 'checkbox' ? false : field.type === 'media' ? null : ''
+
+export function defaults(kind: Kind): Values {
+  const initial: Values = { issueMonth: currentMonth(), category: 'RESEARCH', role: 'MS', membershipStatus: 'CURRENT', sortOrder: '0' }
+  return Object.fromEntries(fields[kind].map(field => [field.key, initial[field.key] ?? emptyValue(field)]))
+}
+/** Maps a server object to form values. A field missing from the response keeps its `fallback`. */
+export function toValues(definitions: Field[], row: Record<string, unknown>, fallback: Values): Values {
+  return Object.fromEntries(definitions.map(field => {
+    const value = row[field.key]
+    if (value === undefined) return [field.key, fallback[field.key] ?? emptyValue(field)]
+    if (value === null) return [field.key, emptyValue(field)]
+    if (field.type === 'csv' && Array.isArray(value)) return [field.key, value.join(', ')]
+    return [field.key, field.type === 'number' ? String(value) : value as Value]
+  }))
+}
+const keywords = (value: Value) => String(value || '').split(',').map(item => item.trim()).filter(Boolean)
+export function toPayload(definitions: Field[], values: Values): Record<string, unknown> {
+  return Object.fromEntries(definitions.map(field => {
+    const value = values[field.key]
+    if (field.type === 'csv') return [field.key, keywords(value)]
+    if (field.type === 'number') return [field.key, Number(value)]
+    if (field.type === 'url' || field.type === 'email') return [field.key, String(value || '').trim() || null]
+    return [field.key, value]
+  }))
+}
+export const sameValues = (a: Values, b: Values) => JSON.stringify(a) === JSON.stringify(b)
+
+function urlError(key: string, value: string) {
+  const url = URL.canParse(value) ? new URL(value) : undefined
+  if (!url || url.protocol !== 'https:' || url.username || url.password) return 'https://로 시작하는 올바른 주소를 입력해 주세요.'
+  if (key === 'linkedinUrl' && !/(^|\.)linkedin\.com$/.test(url.hostname)) return 'linkedin.com 주소를 입력해 주세요.'
+  if (key === 'googleScholarUrl' && (!['scholar.google.com', 'scholar.google.co.kr'].includes(url.hostname) || url.pathname !== '/citations' || !url.searchParams.get('user'))) return 'Google Scholar 프로필 주소(…/citations?user=…)를 입력해 주세요.'
+}
+function fieldError(field: Field, value: Value): string | undefined {
+  if (Array.isArray(value)) return field.maxItems && value.length > field.maxItems ? `최대 ${field.maxItems}개까지 선택할 수 있습니다.` : undefined
+  if (typeof value !== 'string') return
+  const text = value.trim()
+  if (field.required && !text) return '필수 입력 항목입니다.'
+  if (field.max && value.length > field.max) return `${field.max}자 이하로 입력해 주세요.`
+  if (field.type === 'number') return /^\d{1,4}$/.test(text) ? undefined : '0~9999 사이의 정수를 입력해 주세요.'
+  if (field.type === 'csv') {
+    const list = keywords(value)
+    return list.length > 10 ? '연구 키워드는 최대 10개입니다.' : list.some(item => item.length > 50) ? '연구 키워드는 각각 50자 이하여야 합니다.' : undefined
+  }
+  if (!text) return
+  if (field.type === 'month') return !isMonth(text) ? 'YYYY-MM 형식으로 입력해 주세요.' : text > currentMonth() ? '미래의 월은 사용할 수 없습니다.' : undefined
+  if (field.type === 'email') return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(text) ? undefined : '올바른 이메일 주소를 입력해 주세요.'
+  if (field.type === 'url') return urlError(field.key, text)
+}
+/** `publicKind` adds the requirements for content that will be public after this save. */
+export function validate(definitions: Field[], values: Values, publicKind?: Kind): Errors {
+  const errors: Errors = {}
+  for (const field of definitions) {
+    const missing = publicKind && !String(values[field.key] || '').trim() ? publicRequired[publicKind][field.key] : undefined
+    const message = fieldError(field, values[field.key]) || missing
+    if (message) errors[field.key] = message
+  }
+  return errors
+}
+/** Server errors such as `featuredNewsIds[0]` are attached to the field that owns them. */
+export function serverErrors(definitions: Field[], list: FieldError[]): Errors {
+  const errors: Errors = {}
+  for (const { field: path, message } of list) {
+    const [, key, index] = /^([^.[]+)(?:\[(\d+)\])?/.exec(path) || []
+    if (!key || errors[key] || !definitions.some(field => field.key === key)) continue
+    errors[key] = `${index === undefined ? '' : `${Number(index) + 1}번째 항목: `}서버가 이 값을 받지 않았습니다. (${message})`
+  }
+  return errors
+}

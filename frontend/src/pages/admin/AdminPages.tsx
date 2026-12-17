@@ -1,98 +1,75 @@
-import { useEffect, useState, type FormEvent } from 'react'
-import { Link, NavLink, Outlet, useLocation, useNavigate, useParams } from 'react-router-dom'
-import { api, ApiError, json } from '../../lib/api'
-import { categories, rolesKo, statusLabels, type HomeData, type Media, type Member, type News, type Page, type Site, type Theme } from '../../lib/types'
-import { LoadState, Markdown, Pagination, useResource } from '../../components/ui'
+import { useCallback, useEffect, useState } from 'react'
+import { Link, NavLink, Outlet, useBlocker, useLocation, useSearchParams } from 'react-router-dom'
+import { LoadState, Modal, Pagination } from '../../components/ui'
 import { useAuth } from '../../features/auth/Auth'
-import { HomeContent } from '../public/PublicPages'
-type Row = Record<string, unknown> & { id: string; version: number; status?: string; isVisible?: boolean; title?: string; nameKo?: string; issueMonth?: string; updatedAt?: string }
-type Value = string | number | boolean | string[] | null
-type Values = Record<string, Value>
-type Kind = 'news' | 'members' | 'themes'
-type Field = { key: string; label: string; type?: string; required?: boolean; max?: number; options?: [string, string][] }
-const names: Record<Kind, string> = { news: '뉴스', members: '연구원', themes: '연구 테마' }
-const common: Field[] = [{ key: 'sortOrder', label: '표시 순서', type: 'number' }, { key: 'isVisible', label: '공개', type: 'checkbox' }]
-const fields: Record<Kind, Field[]> = {
-  news: [{ key: 'title', label: '제목 (공개용 영어)', required: true, max: 150 }, { key: 'summary', label: '요약 (공개용 영어)', type: 'textarea', max: 300 }, { key: 'issueMonth', label: '발행 월', type: 'month', required: true }, { key: 'category', label: '분류', type: 'select', options: categories.map(v => [v, v]) }, { key: 'bodyMarkdown', label: '본문 · Markdown (공개용 영어)', type: 'markdown', max: 50000 }, { key: 'coverImageId', label: '대표 이미지', type: 'media' }, { key: 'bodyImageIds', label: '본문 이미지 · 선택 순서대로 표시', type: 'images' }, { key: 'memberIds', label: '관련 연구원', type: 'members' }, { key: 'themeIds', label: '관련 연구 테마', type: 'themes' }],
-  members: [{ key: 'nameKo', label: '한글 이름', required: true, max: 100 }, { key: 'nameEn', label: '영문 이름 · 공개 시 필수', max: 100 }, { key: 'role', label: '역할', type: 'select', options: Object.entries(rolesKo) }, { key: 'membershipStatus', label: '구성 상태', type: 'select', options: [['CURRENT', '현재 구성원'], ['ALUMNI', '졸업생']] }, { key: 'bio', label: '소개 (공개용 영어)', type: 'textarea', max: 5000 }, { key: 'researchKeywords', label: '연구 키워드 · 쉼표로 구분', type: 'csv' }, { key: 'photoId', label: '프로필 사진', type: 'media' }, { key: 'email', label: '이메일', type: 'email', max: 254 }, { key: 'showEmail', label: '이메일 공개', type: 'checkbox' }, { key: 'websiteUrl', label: '개인 홈페이지 URL', type: 'url', max: 2048 }, { key: 'linkedinUrl', label: 'LinkedIn 프로필 URL', type: 'url', max: 2048 }, { key: 'googleScholarUrl', label: 'Google Scholar 프로필 URL', type: 'url', max: 2048 }, ...common],
-  themes: [{ key: 'title', label: '제목 (공개용 영어)', required: true, max: 100 }, { key: 'summary', label: '한 줄 설명 (공개용 영어)', type: 'textarea', max: 300 }, { key: 'descriptionMarkdown', label: '상세 소개 · Markdown (공개용 영어)', type: 'markdown', max: 20000 }, { key: 'imageId', label: '대표 이미지', type: 'media' }, { key: 'memberIds', label: '참여 연구원', type: 'members' }, ...common],
-}
-function defaults(kind: Kind): Values {
-  if (kind === 'news') return { title: '', summary: '', issueMonth: new Intl.DateTimeFormat('sv-SE', { timeZone: 'Asia/Seoul', year: 'numeric', month: '2-digit' }).format(new Date()), category: 'RESEARCH', bodyMarkdown: '', coverImageId: null, bodyImageIds: [], memberIds: [], themeIds: [] }
-  if (kind === 'members') return { nameKo: '', nameEn: '', role: 'MS', membershipStatus: 'CURRENT', bio: '', researchKeywords: '', photoId: null, email: '', showEmail: false, websiteUrl: '', linkedinUrl: '', googleScholarUrl: '', sortOrder: 0, isVisible: false }
-  return { title: '', summary: '', descriptionMarkdown: '', imageId: null, memberIds: [], sortOrder: 0, isVisible: false }
-}
-function errorText(error: unknown) {
-  if (error instanceof ApiError) {
-    if (error.status === 401) return '로그인이 만료되었습니다. 입력은 이 화면에 유지됩니다. 새 탭에서 로그인한 뒤 다시 저장해 주세요.'
-    if (error.status === 409) return '다른 변경이 있거나 사용 중인 항목입니다. 입력을 복사해 보관한 뒤 최신 내용을 확인해 주세요. ' + error.message
-    return error.message
-  }
-  return '서버에 연결하지 못했습니다. 입력을 유지했습니다. 다시 시도해 주세요.'
+import { api, ApiError, json } from '../../lib/api'
+import { errorText } from '../../lib/messages'
+import { hasUnsaved } from '../../lib/unsaved'
+import { pageNumber, usePageInRange, useResource } from '../../lib/useResource'
+import { statusLabels, type Page } from '../../lib/types'
+import { names, type Kind, type Row } from './content'
+
+/** Guards in-app moves (router blocker) and reload, tab close or external links (beforeunload). */
+function LeaveGuard() {
+  const blocker = useBlocker(({ currentLocation: from, nextLocation: to }) => hasUnsaved() && from.pathname + from.search !== to.pathname + to.search)
+  useEffect(() => {
+    const warn = (event: BeforeUnloadEvent) => { if (hasUnsaved()) event.preventDefault() }
+    window.addEventListener('beforeunload', warn); return () => window.removeEventListener('beforeunload', warn)
+  }, [])
+  if (blocker.state !== 'blocked') return null
+  return <Modal title="저장하지 않은 변경이 있습니다" onClose={blocker.reset}><p>이동하면 입력한 내용이 사라집니다.</p><div className="form-actions"><button type="button" className="button" onClick={blocker.reset}>계속 편집</button><button type="button" className="button danger" onClick={blocker.proceed}>저장하지 않고 이동</button></div></Modal>
 }
 export function AdminLayout() {
-  const auth = useAuth(); const location = useLocation(); const navigate = useNavigate(); const [error, setError] = useState('')
+  const auth = useAuth(); const location = useLocation(); const [error, setError] = useState('')
   useEffect(() => { document.documentElement.lang = 'ko'; document.title = '콘텐츠 관리 · HnV' }, [location.pathname])
-  async function logout() { try { await api('/auth/logout', json('POST')); auth.setUser(undefined); navigate('/admin/login') } catch (e) { setError(errorText(e)) } }
+  async function logout() {
+    if (hasUnsaved() && !window.confirm('저장하지 않은 변경이 사라집니다. 로그아웃하시겠습니까?')) return
+    setError('')
+    // 401 means the session is already gone, which is the result the user asked for.
+    try { await api('/auth/logout', json('POST')) } catch (e) { if (!(e instanceof ApiError && e.status === 401)) { setError(errorText(e)); return } }
+    auth.signOut()
+  }
   const mustChange = auth.user?.requiresPasswordChange
-  return <><a className="skip-link" href="#admin-main">본문 바로가기</a><header className="admin-header"><Link className="brand small" to="/">HnV<span>Lab</span></Link><span>콘텐츠 관리</span><a href="/" target="_blank" rel="noopener noreferrer">공개 사이트 ↗</a></header><div className="admin-layout"><aside className="admin-sidebar"><nav aria-label="관리 메뉴">{!mustChange && <><NavLink to="/admin" end>관리자 홈</NavLink><NavLink to="/admin/news">뉴스 관리</NavLink><NavLink to="/admin/members">연구원 관리</NavLink><NavLink to="/admin/themes">연구 테마</NavLink><NavLink to="/admin/site">메인 편집</NavLink><NavLink to="/admin/media">이미지 관리</NavLink></>}<NavLink to="/admin/change-password">비밀번호 변경</NavLink><button className="logout" onClick={() => void logout()}>로그아웃</button></nav></aside><main id="admin-main" className="admin-main">{error && <p className="error" role="alert">{error}</p>}<Outlet /></main></div></>
+  return <><a className="skip-link" href="#admin-main">본문 바로가기</a>
+    <header className="admin-header"><Link className="brand small" to="/">HnV<span>Lab</span></Link><span>콘텐츠 관리</span><a href="/" target="_blank" rel="noopener noreferrer">공개 사이트 ↗</a></header>
+    <div className="admin-layout"><aside className="admin-sidebar"><nav aria-label="관리 메뉴">{!mustChange && <><NavLink to="/admin" end>관리자 홈</NavLink><NavLink to="/admin/news">뉴스 관리</NavLink><NavLink to="/admin/members">연구원 관리</NavLink><NavLink to="/admin/themes">연구 테마</NavLink><NavLink to="/admin/site">메인 편집</NavLink><NavLink to="/admin/media">이미지 관리</NavLink></>}<NavLink to="/admin/change-password">비밀번호 변경</NavLink><button type="button" className="logout" onClick={() => void logout()}>로그아웃</button></nav></aside>
+      <main id="admin-main" className="admin-main">{error && <p className="error" role="alert">{error}</p>}<Outlet /></main></div><LeaveGuard /></>
 }
-export function Dashboard() { const resource = useResource<{ newsCount: number; memberCount: number; themeCount: number; draftNewsCount: number; recentChanges: { id: string; type: string; title: string; updatedAt: string }[] }>('/admin/dashboard'); return <section className="admin-section"><p className="eyebrow">CONTENT OVERVIEW</p><h1>관리자 홈</h1><p className="muted">뉴스와 연구실 소개를 웹에서 관리합니다.</p><LoadState {...resource} retry={resource.reload} korean />{resource.data && <><div className="stats">{[['뉴스', resource.data.newsCount, 'news'], ['연구원', resource.data.memberCount, 'members'], ['연구 테마', resource.data.themeCount, 'themes'], ['임시 뉴스', resource.data.draftNewsCount, 'news?status=DRAFT']].map(([label, count, path]) => <Link key={String(label)} to={'/admin/' + path}><span>{label}</span><strong>{count}</strong></Link>)}</div><h2>최근 수정</h2><ul className="change-list">{resource.data.recentChanges?.map(item => <li key={item.type + item.id}><span>{item.title}</span><time>{new Date(item.updatedAt).toLocaleString('ko-KR', { timeZone: 'Asia/Seoul' })}</time></li>)}</ul></>}</section> }
+export function AdminNotFound() { return <section className="admin-section"><h1>페이지를 찾을 수 없습니다</h1><p className="muted">주소를 확인하거나 관리 메뉴에서 이동해 주세요.</p><Link className="button" to="/admin">관리자 홈으로</Link></section> }
+
+type DashboardData = { newsCount: number; memberCount: number; themeCount: number; draftNewsCount: number; recentChanges: { id: string; type: string; title: string; updatedAt: string }[] }
+export function Dashboard() {
+  const resource = useResource<DashboardData>('/admin/dashboard'); const data = resource.data
+  const stats = data && [['뉴스', data.newsCount, 'news'], ['연구원', data.memberCount, 'members'], ['연구 테마', data.themeCount, 'themes'], ['임시 뉴스', data.draftNewsCount, 'news?status=DRAFT']] as const
+  return <section className="admin-section"><p className="eyebrow">CONTENT OVERVIEW</p><h1>관리자 홈</h1><p className="muted">뉴스와 연구실 소개를 웹에서 관리합니다.</p><LoadState {...resource} retry={resource.reload} korean />
+    {stats && <><div className="stats">{stats.map(([label, count, path]) => <Link key={label} to={'/admin/' + path}><span>{label}</span><strong>{count}</strong></Link>)}</div>
+      <h2>최근 수정</h2><ul className="change-list">{data.recentChanges?.map(item => <li key={item.type + item.id}><span>{item.title || '(영문 이름·제목 없음)'}</span><time>{new Date(item.updatedAt).toLocaleString('ko-KR', { timeZone: 'Asia/Seoul' })}</time></li>)}</ul></>}</section>
+}
+
+/** Page and filter live in the URL, and the route uses key={kind}, so lists never share state. */
 export function ContentList({ kind }: { kind: Kind }) {
-  const [filter, setFilter] = useState(''); const [page, setPage] = useState(0); const [error, setError] = useState(''); const [busy, setBusy] = useState(false)
-  const resource = useResource<Page<Row>>(`/admin/${kind}?page=${page}${kind === 'news' && filter ? '&status=' + filter : ''}`)
-  async function action(row: Row, remove: boolean) {
-    if (remove && !window.confirm('삭제하면 관리자 목록과 상세에서도 볼 수 없습니다. 삭제하시겠습니까?')) return
+  const [params, setParams] = useSearchParams(); const page = pageNumber(params.get('page')); const status = params.get('status') || ''
+  const filter = kind === 'news' && Object.hasOwn(statusLabels, status) ? status : ''
+  const [error, setError] = useState(''); const [busy, setBusy] = useState(false)
+  const resource = useResource<Page<Row>>(`/admin/${kind}?page=${page}${filter && '&status=' + filter}`)
+  const changePage = useCallback((next: number) => setParams(previous => { const params = new URLSearchParams(previous); if (next) params.set('page', String(next)); else params.delete('page'); return params }), [setParams])
+  usePageInRange(page, resource.data?.totalPages, changePage)
+  async function run(path: string, options: RequestInit) {
     setBusy(true); setError('')
-    try { if (remove) await api(`/admin/${kind}/${row.id}?version=${row.version}`, json('DELETE')); else await api(`/admin/news/${row.id}/status`, json('PATCH', { status: row.status === 'PUBLISHED' ? 'HIDDEN' : 'PUBLISHED', version: row.version })); resource.reload() } catch (e) { setError(errorText(e)) } finally { setBusy(false) }
+    try { await api(path, options); resource.reload() }
+    catch (e) {
+      const outdated = e instanceof ApiError && (e.status === 409 || e.status === 404)
+      setError(errorText(e) + (outdated ? ' 최신 목록을 다시 불러옵니다.' : '')); if (outdated) resource.reload()
+    } finally { setBusy(false) }
   }
-  return <section className="admin-section"><div className="section-heading"><div><p className="eyebrow">CONTENT MANAGEMENT</p><h1>{names[kind]} 관리</h1></div><Link className="button" to={`/admin/${kind}/new`}>{names[kind]} 추가 ＋</Link></div>{kind === 'news' && <label className="inline-filter">공개 상태<select value={filter} onChange={e => { setFilter(e.target.value); setPage(0) }}><option value="">전체 · 숨김 포함</option>{Object.entries(statusLabels).map(([key, value]) => <option key={key} value={key}>{value}</option>)}</select></label>}{error && <p className="error" role="alert">{error}</p>}<LoadState {...resource} retry={resource.reload} korean />{resource.data && <><div className="admin-list">{resource.data.items.map(row => <article key={row.id}><div><span className={'badge ' + (row.status || (row.isVisible ? 'PUBLISHED' : 'HIDDEN'))}>{row.status ? statusLabels[row.status] : row.isVisible ? '공개' : '숨김'}</span><h2><Link to={`/admin/${kind}/${row.id}`}>{row.title || row.nameKo}</Link></h2>{row.issueMonth && <p className="muted">{row.issueMonth}</p>}</div><div className="row-actions"><Link className="button secondary" to={`/admin/${kind}/${row.id}`}>편집</Link>{kind === 'news' && <button disabled={busy} className="button secondary" onClick={() => void action(row, false)}>{row.status === 'PUBLISHED' ? '숨김' : '공개'}</button>}<button disabled={busy} className="button danger" onClick={() => void action(row, true)}>삭제</button></div></article>)}</div>{!resource.data.items.length && <p className="empty">등록된 항목이 없습니다.</p>}<Pagination page={page} total={resource.data.totalPages} change={setPage} korean /></>}</section>
-}
-function OptionPicker({ label, options, selected, set }: { label: string; options: [string, string][]; selected: string[]; set: (value: string[]) => void }) {
-  return <fieldset className="option-picker"><legend>{label}</legend>{options.length === 0 ? <p className="muted">선택 가능한 항목이 없습니다.</p> : options.map(([id, name]) => <label key={id} className="check"><input type="checkbox" checked={selected.includes(id)} onChange={e => set(e.target.checked ? [...selected, id] : selected.filter(value => value !== id))} />{name}{selected.includes(id) && <small>({selected.indexOf(id) + 1})</small>}</label>)}</fieldset>
-}
-function Fields({ definitions, values, set }: { definitions: Field[]; values: Values; set: (key: string, value: Value) => void }) {
-  const media = useResource<Page<Media>>('/admin/media?size=50'); const members = useResource<Page<Member>>('/admin/members?size=50'); const themes = useResource<Page<Theme>>('/admin/themes?size=50')
-  return <>{definitions.map(field => {
-    const value = values[field.key]; const type = field.type || 'text'
-    if (type === 'checkbox') return <label className="check" key={field.key}><input type="checkbox" checked={!!value} onChange={e => set(field.key, e.target.checked)} />{field.label}</label>
-    if (['members', 'themes', 'images'].includes(type)) {
-      const options: [string, string][] = type === 'members' ? (members.data?.items || []).map(m => [m.id, `${m.nameKo}${m.isVisible ? '' : ' · 숨김'}`]) : type === 'themes' ? (themes.data?.items || []).map(t => [t.id, `${t.title}${t.isVisible ? '' : ' · 숨김'}`]) : (media.data?.items || []).map(m => [m.id, m.altText || '이미지 #' + m.id])
-      return <OptionPicker key={field.key} label={field.label} options={options} selected={Array.isArray(value) ? value : []} set={next => set(field.key, next)} />
-    }
-    if (type === 'media' || type === 'select') return <label key={field.key}>{field.label}<select value={String(value || '')} onChange={e => set(field.key, e.target.value || null)} required={field.required}>{type === 'media' && <option value="">이미지 없음</option>}{(type === 'media' ? (media.data?.items || []).map(m => [m.id, m.altText || '이미지 #' + m.id]) : field.options || []).map(([key, text]) => <option key={key} value={key}>{text}</option>)}</select>{type === 'media' && value && <img className="field-image" src={media.data?.items.find(m => m.id === value)?.url} alt="선택한 이미지 미리보기" />}</label>
-    if (type === 'markdown') return <div key={field.key} className="markdown-editor"><label>{field.label}<textarea value={String(value || '')} rows={12} maxLength={field.max} onChange={e => set(field.key, e.target.value)} /></label><section><h3>미리보기</h3><Markdown value={String(value || '')} /></section></div>
-    if (type === 'textarea') return <label key={field.key}>{field.label}<textarea value={String(value || '')} rows={3} maxLength={field.max} required={field.required} onChange={e => set(field.key, e.target.value)} /></label>
-    return <label key={field.key}>{field.label}<input value={String(value ?? '')} type={type === 'csv' ? 'text' : type} required={field.required} maxLength={field.max} min={type === 'number' ? 0 : undefined} max={type === 'number' ? 9999 : undefined} onChange={e => set(field.key, type === 'number' ? Number(e.target.value) : e.target.value)} /></label>
-  })}{(media.error || members.error || themes.error) && <p className="notice" role="alert">일부 이미지·연결 항목을 불러오지 못했습니다. 로그인 상태를 확인하고 다시 불러와 주세요.</p>}<small>연결 목록은 첫 50개를 표시합니다. 더 많은 콘텐츠를 관리할 경우 검색 선택 기능 확장이 필요합니다.</small></>
-}
-export function ContentEditor({ kind }: { kind: Kind }) {
-  const { id } = useParams(); const creating = !id || id === 'new'; const navigate = useNavigate(); const resource = useResource<Row>(creating ? '/admin/' + kind + '?size=1' : '/admin/' + kind + '/' + id)
-  const [values, setValues] = useState<Values>(() => defaults(kind)); const [version, setVersion] = useState<number>(); const [status, setStatus] = useState('DRAFT'); const [busy, setBusy] = useState(false); const [error, setError] = useState(''); const [success, setSuccess] = useState('')
-  useEffect(() => { if (creating) { setValues(defaults(kind)); setVersion(undefined); setStatus('DRAFT') } else if (resource.data) { const next = defaults(kind); for (const field of fields[kind]) { const value = resource.data[field.key]; if (value !== undefined) next[field.key] = field.type === 'csv' && Array.isArray(value) ? value.join(', ') : value as Value } setValues(next); setVersion(resource.data.version); setStatus(resource.data.status || '') } }, [kind, id, creating, resource.data])
-  async function save(event: FormEvent<HTMLFormElement>, target?: string) {
-    event.preventDefault(); setBusy(true); setError(''); setSuccess('')
-    const payload = { ...values } as Record<string, unknown>
-    for (const field of fields[kind]) { if (field.type === 'csv') payload[field.key] = String(values[field.key] || '').split(',').map(s => s.trim()).filter(Boolean); if (field.type === 'url' || field.type === 'email') payload[field.key] = values[field.key] || null }
-    if (!creating) payload.version = version
-    let saved: Row | undefined
-    try { saved = await api<Row>(`/admin/${kind}${creating ? '' : '/' + id}`, json(creating ? 'POST' : 'PUT', payload)); setVersion(saved.version); if (target && target !== saved.status) { const updated = await api<Row>(`/admin/news/${saved.id}/status`, json('PATCH', { status: target, version: saved.version })); setVersion(updated.version); setStatus(updated.status || '') } setSuccess('저장했습니다. 공개된 콘텐츠는 다음 조회부터 반영됩니다.'); if (creating) navigate(`/admin/${kind}/${saved.id}`, { replace: true }); else resource.reload() } catch (e) { setError((saved ? '내용 저장은 완료됐지만 상태 변경에 실패했습니다. ' : '') + errorText(e)); if (saved && creating) navigate(`/admin/${kind}/${saved.id}`, { replace: true }) } finally { setBusy(false) }
-  }
-  return <section className="admin-section"><Link className="back-link" to={'/admin/' + kind}>← {names[kind]} 목록</Link><div className="section-heading"><h1>{names[kind]} {creating ? '추가' : '편집'}</h1>{kind === 'news' && <span className={'badge ' + status}>{statusLabels[status]}</span>}</div>{kind === 'members' && <p className="notice">소속: HnV Lab (고정). 공개 화면에서 사용할 소개는 영어로 입력해 주세요.</p>}{!creating && <LoadState {...resource} retry={resource.reload} korean />}{(creating || resource.data) && <form className="editor-form" onSubmit={event => { const submitter = (event.nativeEvent as SubmitEvent).submitter as HTMLButtonElement | null; void save(event, submitter?.value || undefined) }}><Fields definitions={fields[kind]} values={values} set={(key, value) => setValues(previous => ({ ...previous, [key]: value }))} />{error && <p className="error" role="alert">{error} <a href="/admin/login" target="_blank" rel="noopener noreferrer">새 탭에서 로그인</a></p>}{success && <p className="success" role="status">{success}</p>}<div className="form-actions"><button className="button" disabled={busy}>{busy ? '저장 중…' : '저장'}</button>{kind === 'news' && <><button className="button secondary" value="PUBLISHED" disabled={busy}>저장하고 공개</button>{status !== 'DRAFT' && <button className="button secondary" value="HIDDEN" disabled={busy}>저장하고 숨김</button>}</>}<Link className="button secondary" to={'/admin/' + kind}>목록</Link></div></form>}</section>
-}
-const siteFields: Field[] = [{ key: 'labName', label: '연구실명', required: true, max: 100 }, { key: 'affiliation', label: '대학·학부 소속 (공개용 영어)', required: true, max: 200 }, { key: 'headline', label: '메인 제목 (공개용 영어)', required: true, max: 150 }, { key: 'introduction', label: '소개 (공개용 영어)', type: 'textarea', required: true, max: 3000 }, { key: 'heroImageId', label: '대표 이미지', type: 'media' }, { key: 'heroImageAlt', label: '대표 이미지 대체 텍스트 (영어)', max: 300 }, { key: 'featuredThemeIds', label: '추천 연구 테마 · 최대 3개, 선택 순서대로 표시', type: 'themes' }, { key: 'featuredNewsIds', label: '추천 뉴스 · 최대 3개, 선택 순서대로 표시', type: 'news' }]
-export function SiteEditor() {
-  const resource = useResource<Site>('/admin/site-settings'); const media = useResource<Page<Media>>('/admin/media?size=50'); const themes = useResource<Page<Theme>>('/admin/themes?size=50'); const news = useResource<Page<News>>('/admin/news?status=PUBLISHED&size=50')
-  const [values, setValues] = useState<Values>({}); const [preview, setPreview] = useState(false); const [message, setMessage] = useState(''); const [error, setError] = useState(''); const [busy, setBusy] = useState(false)
-  useEffect(() => { if (resource.data) setValues(Object.fromEntries(siteFields.map(field => [field.key, resource.data![field.key as keyof Site] ?? (field.key.endsWith('Ids') ? [] : '')])) as Values) }, [resource.data])
-  async function save(event: FormEvent<HTMLFormElement>) { event.preventDefault(); setBusy(true); setError(''); setMessage(''); try { await api('/admin/site-settings', json('PUT', { ...values, heroImageId: values.heroImageId || null, version: resource.data?.version })); setMessage('메인 내용을 저장했습니다.'); resource.reload() } catch (e) { setError(errorText(e)) } finally { setBusy(false) } }
-  const home: HomeData = { site: { ...values, version: resource.data?.version || 0, heroImage: media.data?.items.find(item => item.id === values.heroImageId) } as Site, themes: (Array.isArray(values.featuredThemeIds) ? values.featuredThemeIds : []).map(id => themes.data?.items.find(item => item.id === id)).filter((item): item is Theme => !!item && !!item.isVisible), news: (Array.isArray(values.featuredNewsIds) ? values.featuredNewsIds : []).map(id => news.data?.items.find(item => item.id === id)).filter((item): item is News => !!item), latestNewsMonth: news.data?.items.map(item => item.issueMonth).sort().at(-1) || null }
-  return <section className="admin-section"><h1>메인 콘텐츠 편집</h1><p className="muted">소개·대표 이미지·추천 항목을 편집합니다. 공개용 문구는 영어로 입력해 주세요.</p><LoadState {...resource} retry={resource.reload} korean />{resource.data && <><form className="editor-form" onSubmit={save}><Fields definitions={siteFields.filter(field => field.key !== 'featuredNewsIds')} values={values} set={(key, value) => setValues(previous => ({ ...previous, [key]: value }))} /><OptionPicker label="추천 공개 뉴스 · 최대 3개" options={(news.data?.items || []).map(item => [item.id, item.title])} selected={Array.isArray(values.featuredNewsIds) ? values.featuredNewsIds : []} set={next => setValues(previous => ({ ...previous, featuredNewsIds: next }))} />{error && <p className="error" role="alert">{error}</p>}{message && <p className="success" role="status">{message}</p>}<div className="form-actions"><button className="button" disabled={busy}>{busy ? '저장 중…' : '저장하고 반영'}</button><button className="button secondary" type="button" onClick={() => setPreview(!preview)}>{preview ? '미리보기 닫기' : '입력 내용 미리보기'}</button></div></form>{preview && <section className="site-preview" aria-label="메인 입력 내용 미리보기"><p className="notice">저장 전 입력 내용입니다. 추천한 공개 항목만 표시하며, 서버의 최근 월·자동 채움 규칙은 저장 후 공개 사이트에서 확인해 주세요.</p><HomeContent data={home} /></section>}</>}</section>
-}
-export function MediaManager() {
-  const [page, setPage] = useState(0); const resource = useResource<Page<Media>>('/admin/media?size=12&page=' + page); const [error, setError] = useState(''); const [message, setMessage] = useState(''); const [busy, setBusy] = useState(false)
-  async function upload(event: FormEvent<HTMLFormElement>) { event.preventDefault(); const form = event.currentTarget; const body = new FormData(form); const file = body.get('file'); setError(''); setMessage(''); if (!(file instanceof File) || !['image/jpeg', 'image/png', 'image/webp'].includes(file.type) || file.size > 5 * 1024 * 1024) { setError('JPEG·PNG·WebP 파일을 5 MiB 이하로 선택해 주세요.'); return } setBusy(true); try { await api('/admin/media', { method: 'POST', body }); form.reset(); setMessage('이미지를 업로드했습니다.'); resource.reload() } catch (e) { setError(errorText(e)) } finally { setBusy(false) } }
-  async function update(event: FormEvent<HTMLFormElement>, item: Media) { event.preventDefault(); const form = new FormData(event.currentTarget); setError(''); setBusy(true); try { await api('/admin/media/' + item.id, json('PUT', { altText: form.get('altText'), sourceCredit: form.get('sourceCredit'), version: item.version })); setMessage('이미지 설명을 저장했습니다.'); resource.reload() } catch (e) { setError(errorText(e)) } finally { setBusy(false) } }
-  async function remove(item: Media) { if (!window.confirm('이 이미지를 삭제하시겠습니까? 사용 중인 이미지는 삭제할 수 없습니다.')) return; setBusy(true); setError(''); try { await api('/admin/media/' + item.id + '?version=' + item.version, json('DELETE')); resource.reload() } catch (e) { setError(errorText(e)) } finally { setBusy(false) } }
-  return <section className="admin-section"><h1>이미지 관리</h1><p className="muted">JPEG·PNG·WebP, 파일당 5 MiB 이하, 가로·세로 각 8,000px 이하. 업로드한 이미지는 공개 가능한 자료로 취급됩니다.</p><form className="upload-form" onSubmit={upload}><label>이미지 파일<input name="file" type="file" accept="image/jpeg,image/png,image/webp" required /></label><label>대체 텍스트<input name="altText" maxLength={300} /></label><label>출처<input name="sourceCredit" maxLength={500} /></label><button className="button" disabled={busy}>{busy ? '처리 중…' : '업로드'}</button></form>{error && <p className="error" role="alert">{error}</p>}{message && <p className="success" role="status">{message}</p>}<LoadState {...resource} retry={resource.reload} korean />{resource.data && <><div className="media-grid">{resource.data.items.map(item => <article key={item.id}><img src={item.url} alt={item.altText} loading="lazy" /><form onSubmit={event => void update(event, item)}><label>대체 텍스트<input name="altText" defaultValue={item.altText} maxLength={300} /></label><label>출처<input name="sourceCredit" defaultValue={item.sourceCredit || ''} maxLength={500} /></label><small>{item.width} × {item.height} · {item.inUse ? '사용 중' : '미사용'}</small><div className="row-actions"><button className="button secondary" disabled={busy}>설명 저장</button><button type="button" disabled={busy || item.inUse} className="button danger" onClick={() => void remove(item)}>삭제</button></div></form></article>)}</div><Pagination page={page} total={resource.data.totalPages} change={setPage} korean /></>}</section>
+  const nameOf = (row: Row) => row.title || row.nameKo || '#' + row.id
+  const remove = (row: Row) => { if (window.confirm(`${names[kind]} ‘${nameOf(row)}’ 항목을 삭제하시겠습니까? 삭제하면 관리자 목록과 상세에서도 볼 수 없습니다.`)) void run(`/admin/${kind}/${row.id}?version=${row.version}`, json('DELETE')) }
+  const toggle = (row: Row) => void run(`/admin/news/${row.id}/status`, json('PATCH', { status: row.status === 'PUBLISHED' ? 'HIDDEN' : 'PUBLISHED', version: row.version }))
+  const locked = busy || resource.loading; const data = resource.data
+  return <section className="admin-section"><div className="section-heading"><div><p className="eyebrow">CONTENT MANAGEMENT</p><h1>{names[kind]} 관리</h1></div><Link className="button" to={`/admin/${kind}/new`}>{names[kind]} 추가 ＋</Link></div>
+    {kind === 'news' && <label className="inline-filter">공개 상태<select value={filter} onChange={event => setParams(event.target.value ? { status: event.target.value } : {})}><option value="">전체 · 숨김 포함</option>{Object.entries(statusLabels).map(([key, value]) => <option key={key} value={key}>{value}</option>)}</select></label>}
+    {error && <p className="error" role="alert">{error}</p>}<LoadState {...resource} retry={resource.reload} korean />
+    {data && <><div className="admin-list">{data.items.map(row => <article key={row.id}><div><span className={'badge ' + (row.status || (row.isVisible ? 'PUBLISHED' : 'HIDDEN'))}>{row.status ? statusLabels[row.status] : row.isVisible ? '공개' : '숨김'}</span><h2><Link to={`/admin/${kind}/${row.id}`}>{nameOf(row)}</Link></h2>{row.issueMonth && <p className="muted">{row.issueMonth}</p>}</div>
+      <div className="row-actions"><Link className="button secondary" to={`/admin/${kind}/${row.id}`}>편집</Link>{kind === 'news' && <button type="button" disabled={locked} className="button secondary" onClick={() => toggle(row)}>{row.status === 'PUBLISHED' ? '숨김' : '공개'}</button>}<button type="button" disabled={locked} className="button danger" onClick={() => remove(row)}>삭제</button></div></article>)}</div>
+      {!data.totalElements && <p className="empty">등록된 항목이 없습니다.</p>}<Pagination page={page} total={data.totalPages} change={changePage} korean /></>}</section>
 }
