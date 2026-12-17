@@ -7,7 +7,7 @@
 - MySQL: 콘텐츠·관리자·세션 저장
 - Vercel: 프론트엔드 배포 대상; Spring·DB·이미지 스토리지는 별도 서비스
 
-공개·관리자 화면과 Spring API를 구현하고 로컬에서 통합 검증했습니다. 실제 MySQL·외부 이미지 저장소·Vercel 운영 배포는 아직 연결하지 않았습니다. 메인에는 연구원 미리보기·연락처·주소가 없으며 구성원은 HnV 단일 소속입니다. 팀·인턴·직원 분류는 없습니다.
+공개·관리자 화면과 Spring API를 구현하고 로컬에서 통합 검증했습니다. 로컬 MySQL 8.0에서도 백엔드 HTTP 테스트를 통과했습니다. 외부 이미지 저장소·Vercel 운영 배포는 아직 연결하지 않았습니다. 메인에는 연구원 미리보기·연락처·주소가 없으며 구성원은 HnV 단일 소속입니다. 팀·인턴·직원 분류는 없습니다.
 
 ## 로컬 준비
 
@@ -26,7 +26,7 @@
 
 ## 검증
 
-frontend에서 `npm run build`, `npm run lint`, `npm test`를 실행합니다. backend에서는 `gradlew.bat test bootJar`를 실행합니다. 프론트 46건, 백엔드 19건과 양쪽 빌드가 실제 코드 루트에서 통과했습니다.
+frontend에서 `npm run build`, `npm run lint`, `npm test`를 실행합니다. backend에서는 `gradlew.bat test bootJar`를 실행합니다. 프론트 50건, 백엔드 29건과 양쪽 빌드가 실제 코드 루트에서 통과했습니다.
 
 [통합 검증 보고](docs/reviews/INTEGRATION_CHECK.md)에는 프론트 프록시→실제 Spring→독립 H2 검증 DB의 로그인·저장·숨김/삭제 및 브라우저 결과를 기록했습니다. 실제 MySQL 연결 검증과 구분합니다. 실행 중인 연습 미리보기는 [로컬 미리보기 안내](docs/LOCAL_PREVIEW.md)를 참고하세요.
 

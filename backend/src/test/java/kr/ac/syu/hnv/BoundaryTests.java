@@ -20,6 +20,20 @@ class BoundaryTests {
         assertThatThrownBy(()->service.month("2026-04")).isInstanceOf(ApiProblem.class);
         assertThatThrownBy(()->service.month("2026-13")).isInstanceOf(ApiProblem.class);
     }
+    /** A tiny JPEG whose frame header claims 8000 x 8000, so only a pre-decode check can reject it cheaply. */
+    static byte[] largeJpegHeader() throws Exception {
+        var out=new ByteArrayOutputStream(); ImageIO.write(new BufferedImage(8,8,BufferedImage.TYPE_INT_RGB),"jpeg",out);
+        byte[] bytes=out.toByteArray();
+        for(int i=2;i<bytes.length-8;i++) if((bytes[i]&255)==0xFF&&(bytes[i+1]&255)==0xC0) {
+            bytes[i+5]=bytes[i+7]=(byte)(8000>>8); bytes[i+6]=bytes[i+8]=(byte)8000; return bytes;
+        }
+        throw new IllegalStateException("JPEG frame header not found.");
+    }
+    @Test void commonPhonePhotoSizeIsAccepted() throws Exception {
+        var out=new ByteArrayOutputStream(); ImageIO.write(new BufferedImage(4032,3024,BufferedImage.TYPE_INT_RGB),"jpeg",out);
+        var image=new ImageProcessor().process(new MockMultipartFile("file","photo.jpg","image/jpeg",out.toByteArray()));
+        assertThat(image.width()).isEqualTo(4032); assertThat(image.height()).isEqualTo(3024);
+    }
     @Test void imageHeaderDimensionsAndByteLimitAreEnforced() throws Exception {
         var processor=new ImageProcessor(); var out=new ByteArrayOutputStream();
         ImageIO.write(new BufferedImage(8001,1,BufferedImage.TYPE_INT_RGB),"png",out);

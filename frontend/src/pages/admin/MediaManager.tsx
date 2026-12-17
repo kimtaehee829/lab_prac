@@ -18,7 +18,7 @@ export function MediaManager() {
   const report: Report = (text, problem = '') => { setMessage(text); setError(problem) }
   return <section className="admin-section">
     <div className="section-heading"><h1>이미지 관리</h1><button type="button" className="button secondary" disabled={resource.loading} onClick={resource.reload}>{resource.loading ? '불러오는 중…' : '목록 새로고침'}</button></div>
-    <p className="muted">JPEG·PNG·WebP, 파일당 5 MiB 이하, 가로·세로 각 8,000px 이하. 업로드한 이미지는 공개 가능한 자료로 취급됩니다.</p>
+    <p className="muted">JPEG·PNG·WebP, 파일당 5 MiB 이하, 가로·세로 각 8,000px 이하, 전체 2,500만 화소 이하. 업로드한 이미지는 공개 가능한 자료로 취급됩니다.</p>
     <UploadForm report={report} done={resource.reload} />
     {error && <p className="error" role="alert">{error}</p>}{message && <p className="success" role="status">{message}</p>}
     <LoadState {...resource} retry={resource.reload} korean />

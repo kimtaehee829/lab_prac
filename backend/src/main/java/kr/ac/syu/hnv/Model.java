@@ -123,5 +123,8 @@ public final class Model {
         public int attempts;
         public Instant nextAttempt=Instant.now();
         public Instant createdAt=Instant.now();
+        public Instant cleanupStartedAt;
+        @Column(length=36) public String claimToken;
+        public Instant claimUntil;
     }
 }

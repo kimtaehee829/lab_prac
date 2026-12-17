@@ -14,6 +14,9 @@ const byCode: Record<string, string> = {
   VALIDATION_FAILED: '입력값을 확인해 주세요.',
   UNKNOWN_FIELD: '서버가 지원하지 않는 입력 항목이 있습니다.',
   UPLOAD_TOO_LARGE: '이미지는 5 MiB 이하여야 합니다.',
+  IMAGE_PIXEL_LIMIT: '이미지가 너무 큽니다. 전체 2,500만 화소 이하로 줄여 다시 업로드해 주세요.',
+  IMAGE_PROCESSING_BUSY: '다른 이미지를 처리하고 있습니다. 잠시 후 다시 업로드해 주세요.',
+  WRITE_RETRY_REQUIRED: '다른 저장 작업과 겹쳐 저장되지 않았습니다. 입력 내용은 그대로 있으니 잠시 후 다시 저장해 주세요.',
   NOT_FOUND: '삭제되었거나 존재하지 않는 항목입니다.',
 }
 const byStatus: Record<number, string> = { 401: byCode.UNAUTHENTICATED, 403: byCode.FORBIDDEN, 404: byCode.NOT_FOUND, 409: '다른 변경과 충돌했습니다.', 413: byCode.UPLOAD_TOO_LARGE, 415: '지원하지 않는 파일 형식입니다.', 429: byCode.RATE_LIMITED }

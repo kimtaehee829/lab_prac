@@ -6,8 +6,8 @@ import kr.ac.syu.hnv.Model.*;
 
 public final class Requests {
     private Requests() {}
-    public record Login(@NotBlank @Size(max=32) String loginId,@NotBlank @Size(max=128) String password) {}
-    public record Password(@NotBlank @Size(max=128) String currentPassword,@NotNull @Size(max=128) String newPassword) {}
+    public record Login(@NotBlank @Size(max=32) String loginId,@NotEmpty @Size(max=128) String password) {}
+    public record Password(@NotEmpty @Size(max=128) String currentPassword,@NotNull @Size(max=128) String newPassword) {}
     public record NewsInput(@NotBlank @Size(max=150) String title,@Size(max=300) String summary,
         @NotBlank String issueMonth,@NotNull Category category,@Size(max=50000) String bodyMarkdown,
         String coverImageId,@Size(max=20) List<String> bodyImageIds,@Size(max=100) List<String> memberIds,

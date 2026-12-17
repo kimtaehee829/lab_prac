@@ -17,3 +17,4 @@ hnv:
   storage:
     directory: ./build/test-media
     public-url: http://localhost/media
+    initial-delay-ms: 3600000

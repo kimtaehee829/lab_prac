@@ -58,6 +58,7 @@
 - `413`: 업로드 크기 초과
 - `415`: 지원하지 않는 파일 형식
 - `429`: 로그인 시도 제한
+- `503 WRITE_RETRY_REQUIRED`·`IMAGE_PROCESSING_BUSY`: 잠시 후 같은 요청 재시도 (`Retry-After`); 버전 충돌과 구분
 - `500/503`: 서버 또는 저장소 장애; 내부 예외·DB 접속 정보는 응답하지 않음
 
 오류 형식은 Spring의 `ProblemDetail`을 바탕으로 `application/problem+json`을 사용한다.
@@ -290,6 +291,7 @@
 | DELETE | `/api/v1/admin/media/{id}?version={n}` | 미사용 이미지 삭제 요청 |
 
 - 서버 요청 크기는 이미지 5 MiB와 multipart 오버헤드를 수용하도록 설정한다. 프록시 제한이 더 작으면 프론트·API·명세의 공통 상한을 실제 배포 전에 맞춘다.
+- 전체 2,500만 화소를 넘으면 `413 IMAGE_PIXEL_LIMIT`으로 거부한다.
 - MIME과 실제 이미지 형식을 함께 확인하고 디코딩 후 가로·세로 제한을 검사한다. SVG·실행 파일·손상 이미지는 거부한다.
 - 업로드 응답에는 `id`, `url`, `contentType`, `sizeBytes`, `width`, `height`, `altText`, `sourceCredit`, `version`이 포함된다.
 - `altText`는 최대 300자, `sourceCredit`은 최대 500자다. `inUse`는 임시·숨김 콘텐츠를 포함한 미삭제 콘텐츠의 참조 여부다.

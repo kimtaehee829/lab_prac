@@ -7,7 +7,8 @@
 - 공개 화면(영어): 메인, 연도·월별 뉴스 목록/상세, People/프로필, 연구 테마 목록/상세.
 - 관리자 화면(한국어): ID 로그인/초기 비밀번호 변경, 대시보드, 뉴스·연구원·테마 CRUD, 상태/삭제, 메인 편집·미리보기, 이미지 업로드/설명/삭제.
 - Spring Boot 4.2 / Java21 / Gradle9.4.1: JPA CRUD, Flyway, Spring Security, JDBC 세션, credentialVersion, CSRF, 버전 충돌, 이미지 참조와 S3/개발 저장소·정리 작업.
-- 실제 코드 루트에서 프론트 린트·46개 테스트·빌드 및 백엔드 19개 테스트·bootJar 통과.
+- 실제 코드 루트에서 프론트 린트·50개 테스트·빌드 및 백엔드 29개 테스트·bootJar 통과.
+- 로컬 MySQL 8.0.46의 임시 DB에서 HTTP 테스트 24개와 V1·V2 마이그레이션 통과. 임시 DB는 삭제했다.
 - 실제 Vite 프록시→Spring→독립 H2 DB 통합 검증 성공. 브라우저에서 로그인→뉴스 작성/공개→숨김→공개404 확인.
 - PC 메인과 390px 관리자·연구원·뉴스 화면을 확인했고 대표 캡처를 보관했다.
 - Antigravity에서 초기 SVG 2개와 출처 문서를 작성해 반영했고 실제 이미지 표시를 확인했다.
@@ -18,11 +19,11 @@
 
 ## 최종 리뷰
 
-Claude에게 백엔드 인증·비공개 데이터·동시 수정·이미지 참조/정리의 최종 코드 리뷰를 배정한다. 리뷰 전에는 최종 통합 완료나 운영 준비 완료로 단정하지 않는다.
+Claude가 백엔드를 리뷰했고(심각 0, 중간 3, 낮음 4) 7건 모두 수정했다. 근거: reviews/CLAUDE_BACKEND_REVIEW.md, reviews/BACKEND_REVIEW_FIXES.md. 수정은 Codex가 시작하고 Claude가 마무리했으므로 Codex의 검토가 남아 있다.
 
 ## 외부 연결 대기
 
-- MySQL80 서비스는 실행 중이나 C:\hnvWeb\.env가 아직 없다. 접속 정보를 추정·변경하지 않았으며 실제 MySQL 연결은 미검증이다.
+- C:\hnvWeb\.env의 정보로 로컬 MySQL 접속을 확인했다. 본 DB hnv와 관리자 계정은 아직 만들지 않았다.
 - GitHub 연결 앱의 Contents 쓰기는 403 Resource not accessible by integration. 로컬 gh auth status도 미로그인이다. 초기 push는 실패했고 이후 코드는 로컬 커밋으로 보존했다.
 - Vercel·API 서버·운영 DB·S3 서비스의 실제 연결 설정이 필요하다. 업로드·운영 배포는 수행하지 않았다.
 - 로컬 검증 주소 http://127.0.0.1:5173 은 독립 H2 DB이며 실제 MySQL과 다르다. 실행 정보는 LOCAL_PREVIEW.md를 참고한다.

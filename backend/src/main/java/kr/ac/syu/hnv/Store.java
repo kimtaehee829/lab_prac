@@ -19,6 +19,7 @@ public class Store {
     }
     public Model.AdminAccount account(String loginId) {
         return em.createQuery("select a from AdminAccount a where a.loginId=:login",Model.AdminAccount.class)
-            .setParameter("login",loginId).getResultStream().findFirst().orElse(null);
+            // Database collations may equate case/accent variants; authentication does not.
+            .setParameter("login",loginId).getResultStream().filter(a->a.loginId.equals(loginId)).findFirst().orElse(null);
     }
 }

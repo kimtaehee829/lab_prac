@@ -8,4 +8,4 @@ RUN groupadd --system hnv && useradd --system --gid hnv hnv
 COPY --from=build /workspace/build/libs/hnv-0.0.1-SNAPSHOT.jar /app/hnv.jar
 USER hnv
 EXPOSE 8080
-ENTRYPOINT ["java", "-jar", "/app/hnv.jar"]
+ENTRYPOINT ["java", "-XX:MaxRAMPercentage=60", "-jar", "/app/hnv.jar"]

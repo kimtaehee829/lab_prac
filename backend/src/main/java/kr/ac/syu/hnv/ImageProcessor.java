@@ -5,6 +5,7 @@ import java.awt.geom.AffineTransform;
 import java.awt.image.BufferedImage;
 import java.io.*;
 import java.util.*;
+import java.util.concurrent.Semaphore;
 import javax.imageio.*;
 import javax.imageio.stream.MemoryCacheImageInputStream;
 import com.drew.imaging.ImageMetadataReader;
@@ -14,6 +15,8 @@ import org.springframework.web.multipart.MultipartFile;
 
 @Component
 public class ImageProcessor {
+    static final long MAX_PIXELS=25_000_000;
+    private final Semaphore processing=new Semaphore(1);
     public record CleanImage(byte[] bytes,String extension,String contentType,int width,int height) {}
     public ImageProcessor() {
         ImageIO.scanForPlugins();
@@ -23,6 +26,7 @@ public class ImageProcessor {
     public CleanImage process(MultipartFile file) {
         if(file.isEmpty()) throw ApiProblem.invalid("Select a nonempty image.");
         if(file.getSize()>5L*1024*1024) throw new ApiProblem(413,"UPLOAD_TOO_LARGE","The maximum image size is 5 MiB.");
+        if(!processing.tryAcquire()) throw new ApiProblem(503,"IMAGE_PROCESSING_BUSY","Another image is being processed. Retry this upload shortly.");
         Map<String,String> mime=Map.of("jpeg","image/jpeg","png","image/png","webp","image/webp");
         try {
             byte[] bytes=file.getBytes();
@@ -37,6 +41,7 @@ public class ImageProcessor {
                     reader.setInput(input,true,true);
                     int w=reader.getWidth(0),h=reader.getHeight(0);
                     if(w<1||h<1||w>8000||h>8000) throw ApiProblem.invalid("Image dimensions must be between 1 and 8000 pixels.");
+                    if((long)w*h>MAX_PIXELS) throw new ApiProblem(413,"IMAGE_PIXEL_LIMIT","Images must contain at most 25,000,000 pixels. Resize this image before uploading.");
                     if(reader.getNumImages(false)>1) throw ApiProblem.invalid("Animated images are not supported.");
                     BufferedImage decoded=reader.read(0);
                     if(decoded==null) throw unsupported();
@@ -54,6 +59,7 @@ public class ImageProcessor {
             }
         } catch(ApiProblem e) { throw e; }
         catch(Exception e) { throw ApiProblem.invalid("The image could not be decoded."); }
+        finally { processing.release(); }
     }
     int orientation(byte[] bytes) {
         try {
