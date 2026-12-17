@@ -6,6 +6,9 @@ import type { Media } from './types'
 const TAGS = ['p', 'br', 'strong', 'b', 'em', 'i', 's', 'strike', 'u', 'h2', 'h3', 'ul', 'ol', 'li', 'blockquote', 'a']
 /** Marks an image inside rich text with the ID of the managed upload it shows. */
 const IMAGE_ID = 'data-media-id'
+/** Widths an image may be given, in pixels. The page still limits it to the space there is. */
+export const IMAGE_WIDTH = { min: 80, max: 1600 }
+export const imageWidth = (value: string | null) => { const width = /^\d{2,4}$/.test(value || '') ? Number(value) : 0; return width >= IMAGE_WIDTH.min && width <= IMAGE_WIDTH.max ? width : null }
 const ALIGNMENTS = ['left', 'center', 'right']
 export const isSafeLink = (href: string) => /^(https?:\/\/|mailto:)[^\s]+$/i.test(href)
 
@@ -28,14 +31,15 @@ const limits = { ALLOW_DATA_ATTR: false, ALLOW_ARIA_ATTR: false }
  */
 export function sanitizeHtml(html: string, media: Media[] = []): string {
   if (!media.length) return purifier.sanitize(html, { ...limits, ALLOWED_TAGS: TAGS, ALLOWED_ATTR: ['href', 'style'] })
-  const { body } = parse(purifier.sanitize(html, { ...limits, ALLOWED_TAGS: [...TAGS, 'img'], ALLOWED_ATTR: ['href', 'style', 'src', 'alt', IMAGE_ID] }))
-  body.querySelectorAll(`[src], [alt], [${IMAGE_ID}]`).forEach(item => { if (item.tagName !== 'IMG') for (const name of ['src', 'alt', IMAGE_ID]) item.removeAttribute(name) })
+  const { body } = parse(purifier.sanitize(html, { ...limits, ALLOWED_TAGS: [...TAGS, 'img'], ALLOWED_ATTR: ['href', 'style', 'src', 'alt', 'width', IMAGE_ID] }))
+  body.querySelectorAll(`[src], [alt], [width], [${IMAGE_ID}]`).forEach(item => { if (item.tagName !== 'IMG') for (const name of ['src', 'alt', 'width', IMAGE_ID]) item.removeAttribute(name) })
   body.querySelectorAll('img').forEach(item => {
     const known = media.find(other => other.id === item.getAttribute(IMAGE_ID))
     if (!known) { item.remove(); return }
-    const alt = item.getAttribute('alt') || known.altText || ''
+    const alt = item.getAttribute('alt') || known.altText || ''; const width = imageWidth(item.getAttribute('width'))
     for (const { name } of [...item.attributes]) item.removeAttribute(name)
     item.setAttribute(IMAGE_ID, known.id); item.setAttribute('src', known.url); item.setAttribute('alt', alt)
+    if (width) item.setAttribute('width', String(width))
   })
   return body.innerHTML
 }

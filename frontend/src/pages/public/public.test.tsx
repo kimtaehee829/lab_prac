@@ -67,9 +67,9 @@ it('FR-19 shows hidden or deleted public content as not found', async () => {
 it('FR-17 and FR-23 render summary members, safe Markdown and only HTTPS profile links', async () => {
   const links = { websiteUrl: 'javascript:alert(1)', linkedinUrl: 'http://linkedin.com/in/a', googleScholarUrl: 'https://scholar.google.com/citations?user=a' }
   openApp('/research/1', () => ({ body: { id: '1', title: 'Theme', summary: '', descriptionMarkdown: '<b>raw</b> ![x](https://e.com/x.png) [bad](javascript:alert(1))', version: 1, members: [{ ...member, links }] } }))
-  await screen.findByRole('heading', { name: 'Hong' })
+  await screen.findByRole('link', { name: 'Hong' }); expect(document.querySelectorAll('.prose b, .prose img, .prose a')).toHaveLength(0); closeApp()
+  openApp('/people', () => ({ body: page([{ ...member, links }]) })); await screen.findByRole('heading', { name: 'Hong' })
   expect([...document.querySelectorAll('.profile-links a')].map(link => link.getAttribute('aria-label'))).toEqual(['Hong: Google Scholar'])
-  expect(document.querySelectorAll('.prose b, .prose img, .prose a')).toHaveLength(0)
 })
 
 it('FR-17 replaces a page that cannot render with a message and keeps the site navigation', async () => {
@@ -121,4 +121,15 @@ it.each(['777', 'abc'])('says that person %s is not listed and still shows the l
 it('offers a retry when looking up a person fails', async () => {
   let fail = true; const { user } = openApp('/people?member=2', call => fail ? { status: 500 } : people(call))
   const again = await screen.findByRole('button', { name: 'Try again' }); expect(screen.queryByText(/isn’t listed/)).toBeNull(); fail = false; await user.click(again); expect(await screen.findByRole('article', { name: 'Alum 2' })).toBeTruthy()
+})
+
+it('shows research participants with the same faces and links as news, not with large cards', async () => {
+  openApp('/research/1', () => ({ body: { id: '1', title: 'Theme', summary: 'S', descriptionMarkdown: 'D', version: 0, members: [{ ...member, photo: photo('3') }, { ...member, id: '2', nameEn: 'Kim' }] } }))
+  const links = [await screen.findByRole('link', { name: 'Hong' }), screen.getByRole('link', { name: 'Kim' })]
+  expect(links.map(link => link.getAttribute('href'))).toEqual(['/people?member=1', '/people?member=2']); expect(links.every(link => link.closest('.contributors'))).toBe(true); expect(document.querySelector('.member-card')).toBeNull()
+})
+
+it('honours a stored image width in the public article', async () => {
+  openApp('/news/1', () => ({ body: news('1', { bodyHtml: '<p>One<img data-media-id="5" src="x" width="320" height="9"></p>', bodyImages: [photo('5')] } as never) }))
+  await screen.findByText('One'); const image = document.querySelector('.rich-content img')!; expect(image.getAttribute('width')).toBe('320'); expect(image.hasAttribute('height')).toBe(false)
 })

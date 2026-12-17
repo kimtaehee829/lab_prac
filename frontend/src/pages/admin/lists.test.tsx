@@ -13,7 +13,7 @@ it('FR-03 never shows or deletes another kind of content while a list is changin
   await act(async () => { slow.open(); await settle() })
   expect(screen.queryByText('News 7')).toBeNull(); expect(sent('DELETE')).toHaveLength(0)
   const reads = calls.filter(call => call.path.startsWith('/admin/members'))
-  expect(reads.length).toBeGreaterThan(0); expect(reads.every(call => call.path.endsWith('?page=0'))).toBe(true)
+  expect(reads.length).toBeGreaterThan(0); expect(reads.every(call => call.path.endsWith('?size=50&page=0'))).toBe(true)
 })
 
 it('FR-03 names the item in the confirmation and deletes exactly that item', async () => {

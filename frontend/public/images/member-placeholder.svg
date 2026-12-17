@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 600" width="600" height="600" role="img" aria-labelledby="member-placeholder-title member-placeholder-desc">
   <title id="member-placeholder-title">Generic researcher profile placeholder</title>
-  <desc id="member-placeholder-desc">Neutral, non-identifying geometric silhouette placeholder in off-white, slate, navy, and a subtle teal accent without shadows or text.</desc>
+  <desc id="member-placeholder-desc">Neutral, non-identifying geometric silhouette placeholder in off-white, slate, navy, and a subtle navy accent without shadows or text.</desc>
 
   <!-- Neutral square background -->
   <rect x="0" y="0" width="600" height="600" fill="#F1F5F9"/>
@@ -23,9 +23,9 @@
   <!-- Central avatar disc -->
   <circle cx="300" cy="300" r="156" fill="#F8FAFC" stroke="#CBD5E1" stroke-width="2"/>
 
-  <!-- Subtle restrained teal accent arc and node along outer disc -->
-  <path d="M 410.3 189.7 A 156 156 0 0 1 456 300" fill="none" stroke="#0F766E" stroke-width="3" stroke-linecap="round"/>
-  <circle cx="456" cy="300" r="5" fill="#0F766E"/>
+  <!-- Subtle restrained navy accent arc and node along outer disc -->
+  <path d="M 410.3 189.7 A 156 156 0 0 1 456 300" fill="none" stroke="#243D78" stroke-width="3" stroke-linecap="round"/>
+  <circle cx="456" cy="300" r="5" fill="#243D78"/>
 
   <!-- Clip path to keep torso cleanly bounded within central disc -->
   <defs>

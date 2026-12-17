@@ -6,30 +6,15 @@ import { isSortable, useSortable } from '@dnd-kit/react/sortable'
 import { LoadState } from '../../components/ui'
 import { api, ApiError, json } from '../../lib/api'
 import { errorText } from '../../lib/messages'
-import { rolesKo, type Role } from '../../lib/types'
 import { useUnsaved } from '../../lib/unsaved'
 import { loadAll, useAll } from '../../lib/useResource'
-import { names, type Kind, type Row } from './content'
+import { names, type Row } from './content'
 import { dropOrder } from './dropOrder'
+import { idsOf, split, type OrderKind } from './sections'
 
-type OrderKind = Exclude<Kind, 'news'>
 type Saved = { items: { id: string; version: number; sortOrder: number }[] }
 const nameOf = (row: Row) => row.title || row.nameKo || '#' + row.id
-const idsOf = (rows: Row[]) => rows.map(row => row.id)
 
-type Section = { key: string; title: string; holds: (row: Row) => boolean }
-const statuses = { CURRENT: '현재 구성원', ALUMNI: '졸업생' }
-/** Members are ordered only inside their own role and membership, in the order the People page shows roles. */
-const sectionsOf: Record<OrderKind, Section[]> = {
-  members: (Object.keys(rolesKo) as Role[]).flatMap(role => Object.entries(statuses).map(([status, text]) => ({ key: `${role}-${status}`, title: `${rolesKo[role]} · ${text}`, holds: (row: Row) => row.role === role && row.membershipStatus === status }))),
-  themes: [{ key: 'all', title: names.themes, holds: () => true }],
-}
-/** Splits without losing anything: an item that fits no section stays in a last one, because the server needs every item. */
-function split(kind: OrderKind, rows: Row[]) {
-  const sections = sectionsOf[kind].map(section => ({ ...section, ids: idsOf(rows.filter(section.holds)) }))
-  const rest = idsOf(rows.filter(row => !sectionsOf[kind].some(section => section.holds(row))))
-  return [...sections, { key: 'rest', title: '기타', ids: rest }].filter(section => section.ids.length)
-}
 const grouped = (kind: OrderKind, rows: Row[]) => split(kind, rows).flatMap(section => section.ids)
 
 /** Works on every item, including hidden ones and alumni. The list page stays in the URL for the way back. */

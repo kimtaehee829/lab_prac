@@ -60,13 +60,21 @@ public final class RichText {
                 }
                 String alt = image.attr("alt");
                 if (alt.length() > 300) throw CustomException.invalid("Inline image alt text cannot exceed 300 characters.");
+                String width = null;
+                if (image.hasAttr("width")) {
+                    width = image.attr("width");
+                    if (!width.matches("[1-9][0-9]{1,3}") || Integer.parseInt(width) < 80 || Integer.parseInt(width) > 1600) {
+                        throw CustomException.invalid("Inline image width must be an integer from 80 to 1600 pixels.");
+                    }
+                }
                 // Discard every supplied attribute, including src, before writing canonical values.
                 image.clearAttributes();
                 image.attr("data-media-id", id).attr("src", managedImages.get(id)).attr("alt", alt);
+                if (width != null) image.attr("width", width);
             }
             // This private allowlist is used only after every image has passed the mapping check.
             cleaner = new Cleaner(new Safelist(TEXT_ALLOWLIST).addTags("img")
-                    .addAttributes("img", "data-media-id", "src", "alt"));
+                    .addAttributes("img", "data-media-id", "src", "alt", "width"));
         }
         var clean = cleaner.clean(dirty);
         clean.outputSettings().prettyPrint(false);

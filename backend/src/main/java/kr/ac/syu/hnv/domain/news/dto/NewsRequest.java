@@ -18,7 +18,7 @@ public record NewsRequest(
         @Size(max = 200000) String bodyHtml,
         String coverImageId,
         @Size(max = 20) List<String> bodyImageIds,
-        @Size(max = 100) List<String> memberIds,
+        List<String> memberIds,
         @Size(max = 20) List<String> themeIds,
         @PositiveOrZero Long version) {
 }

@@ -14,7 +14,7 @@ public record ThemeRequest(
         @Size(max = 20000) String descriptionMarkdown,
         @Size(max = 80000) String descriptionHtml,
         String imageId,
-        @Size(max = 100) List<String> memberIds,
+        List<String> memberIds,
         @Min(0) @Max(9999) Integer sortOrder,
         boolean isVisible,
         @PositiveOrZero Long version) {

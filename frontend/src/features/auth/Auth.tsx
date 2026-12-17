@@ -1,6 +1,6 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type FormEvent, type ReactNode } from 'react'
 import { Link, Navigate, Outlet, useLocation } from 'react-router-dom'
-import { Modal } from '../../components/ui'
+import { Brand, Modal } from '../../components/ui'
 import { api, ApiError, json, onSession, sessionChanged } from '../../lib/api'
 import { errorText } from '../../lib/messages'
 import type { Admin } from '../../lib/types'
@@ -86,7 +86,7 @@ export function Login() {
   const auth = useAuth()
   useEffect(() => { document.documentElement.lang = 'ko'; document.title = '관리자 로그인 · HnV' }, [])
   if (auth.user && !auth.loading && !auth.interruption) return <Navigate to={auth.user.requiresPasswordChange ? '/admin/change-password' : '/admin'} replace />
-  return <main className="auth-page"><Link className="brand" to="/">HnV<span>Lab</span></Link><div className="auth-card">
+  return <main className="auth-page"><div className="auth-card"><Brand korean />
     <p className="eyebrow">ADMINISTRATION</p><h1>관리자 로그인</h1><p className="muted">발급받은 ID와 비밀번호로 로그인해 주세요.</p>
     {auth.passwordChanged && <p className="success" role="status">비밀번호를 변경했습니다. 새 비밀번호로 로그인해 주세요.</p>}
     <LoginForm /><Link className="muted" to="/">공개 사이트로 돌아가기 ↗</Link>

@@ -1,5 +1,9 @@
 # HnV REST API 설계
 
+## 참여자·이미지 크기 최신 계약 (2026-12-18)
+
+뉴스·테마 memberIds의100명 제한을 제거한다. 기존 유효성·중복·비공개 노출·동시성 검사는 유지한다. 관리 이미지 img에 선택적 width 속성을 허용하며80~1600 정수픽셀만 저장한다. 생략하면 기본크기로 복귀하고 잘못된 값은400이다. height와 CSS는 저장하지 않으며 기존 관리미디어ID 검증과 정식URL 치환은 유지한다. DB 변경은 없다. 근거: reviews/ADMIN_POLISH_BACKEND.md.
+
 ## 관리자 후속 개선 계약 (2026-12-18)
 
 뉴스 HTML img는 data-media-id가 bodyImageIds에 속한 실제 이미지여야 한다. 서버는 src를 해당 미디어의 정식 URL로 교체하고 안전한 alt만 허용한다. bodyImageIds는 문서 첫 등장 순서이며 최대20개다. 테마 HTML은 이미지를 허용하지 않는다. 연구원 정렬 API는 기존 전체 items 계약을 유지하면서 역할 계층, 역할 내 CURRENT→ALUMNI 그룹 순서를 검증한다. 그룹 내부 순열만 허용하고 잘못된 그룹 순서는400, 오래된 버전은409다. DB 변경은 없다. 상세: reviews/ADMIN_EDITOR_FOLLOWUP_BACKEND.md.

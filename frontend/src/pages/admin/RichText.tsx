@@ -2,9 +2,10 @@ import { useEffect, useId, useMemo, useRef, useState, type KeyboardEvent, type R
 import { createDocument, EditorContent, useEditor, useEditorState, type Editor } from '@tiptap/react'
 import StarterKit from '@tiptap/starter-kit'
 import TextAlign from '@tiptap/extension-text-align'
-import { editorHtml, imageIdsIn, isSafeLink, losesFormatting, markdownToHtml, textOf, withAttachments } from '../../lib/richText'
+import { NodeSelection } from '@tiptap/pm/state'
+import { editorHtml, IMAGE_WIDTH, imageIdsIn, imageWidth, isSafeLink, losesFormatting, markdownToHtml, textOf, withAttachments } from '../../lib/richText'
 import type { Media } from '../../lib/types'
-import { insertManagedImage, keepPlaces, KnownMedia, managedImage, reservePlace } from './managedImage'
+import { insertManagedImage, keepPlaces, KnownMedia, managedImage, reservePlace, setImageWidth } from './managedImage'
 import { FileInput, UploadList, useUploads } from './Uploader'
 
 // Only formatting that the server stores, so nothing disappears after saving.
@@ -81,8 +82,8 @@ export function RichText({ label, value, legacy, max, disabled = false, invalid 
     {converts && <p className="notice">이전 방식으로 작성한 글입니다. 여기서 수정하면 코드·구분선·이미지 주소·HTML 태그는 일반 글자나 링크로, 큰 제목은 가장 가까운 제목 크기로 바뀝니다. 수정하지 않으면 지금 모습 그대로 유지됩니다.</p>}
     {attached > 0 && <p className="notice">본문과 따로 첨부했던 이미지 {attached}개를 글 끝에 표시했습니다. 본문을 수정해 저장하면 이 위치에 들어가며, 잘라내기·붙여넣기나 끌기로 옮길 수 있습니다.</p>}
     <div className="rich-box" data-disabled={disabled || undefined}><Toolbar editor={editor} label={label} disabled={disabled} insertImage={images && { blocked: uploads.blocked, busy: uploads.busy, open: () => file.current?.click() }} />
-      {images && <FileInput ref={file} label="본문에 넣을 이미지 파일" multiple disabled={disabled || uploads.blocked} choose={uploads.choose} hidden />}<UploadList uploads={uploads} /><EditorContent editor={editor} /></div>
-    <small className="rich-help"><span>Enter: 새 문단 · Shift+Enter: 줄바꿈{images && ` · 이미지 ${ids.length}/${images.max}개 (선택 후 Delete로 삭제)`}</span>{max && <span className={length > max ? 'field-error' : undefined}>{length.toLocaleString('ko-KR')} / {max.toLocaleString('ko-KR')}자</span>}</small>
+      {images && <FileInput ref={file} label="본문에 넣을 이미지 파일" multiple disabled={disabled || uploads.blocked} choose={uploads.choose} hidden />}<UploadList uploads={uploads} /><EditorContent editor={editor} />{images && !disabled && <ImagePanel editor={editor} />}</div>
+    <small className="rich-help"><span>Enter: 새 문단 · Shift+Enter: 줄바꿈{images && ` · 이미지 ${ids.length}/${images.max}개 (눌러서 크기 조절, Delete로 삭제)`}</span>{max && <span className={length > max ? 'field-error' : undefined}>{length.toLocaleString('ko-KR')} / {max.toLocaleString('ko-KR')}자</span>}</small>
   </div>
 }
 
@@ -128,6 +129,25 @@ function Toolbar({ editor, label, disabled, insertImage }: { editor: Editor; lab
     <button key={tool.name} ref={element => { buttons.current[index] = element }} type="button" className={tool.startsGroup ? 'group-start' : undefined} title={tool.name} aria-label={tool.name} aria-pressed={tool.pressed} aria-expanded={tool.expanded}
       disabled={disabled} aria-disabled={tool.unavailable || undefined} tabIndex={index === focusable ? 0 : -1} onFocus={() => setFocusable(index)} onClick={() => { if (!tool.unavailable) tool.run() }}>{tool.icon}</button>)}</div>
     {linking && !disabled && <LinkPanel editor={editor} current={state.href} close={() => setLinking(false)} />}</>
+}
+
+const sizes = [['작게', 240], ['보통', 480], ['크게', 800], ['원본', null]] as const
+/** Size of the selected image. It follows the text in the page, so Tab reaches it from the image. */
+function ImagePanel({ editor }: { editor: Editor }) {
+  const image = useEditorState({ editor, selector: ({ editor }) => {
+    const { selection } = editor.state; const node = selection instanceof NodeSelection ? selection.node : undefined
+    return node?.type.name === 'image' ? { position: selection.from, id: String(node.attrs.mediaId), width: node.attrs.width as number | null } : null
+  } })
+  return image && <ImageSize key={`${image.position}-${image.id}`} width={image.width} change={width => setImageWidth(editor, image.position, width)} />
+}
+function ImageSize({ width, change }: { width: number | null; change: (width: number | null) => void }) {
+  const [typed, setTyped] = useState<string>(); const errorId = useId(); const text = typed ?? String(width ?? '')
+  const next = text.trim() ? imageWidth(text.trim()) : null; const wrong = !!text.trim() && next === null
+  const apply = () => { if (typed !== undefined && !wrong) { change(next); setTyped(undefined) } }
+  return <div className="image-panel" role="group" aria-label="이미지 크기" onMouseDown={event => { if (!(event.target instanceof HTMLInputElement)) event.preventDefault() }}>
+    {sizes.map(([name, size]) => <button key={name} type="button" className="button secondary compact" aria-pressed={width === size} onClick={() => { setTyped(undefined); change(size) }}>{name}</button>)}
+    <label>너비<input type="text" inputMode="numeric" value={text} placeholder="원본" aria-label="이미지 너비(px)" aria-invalid={wrong || undefined} aria-describedby={wrong ? errorId : undefined} onChange={event => setTyped(event.target.value)} onBlur={apply} onKeyDown={event => { if (event.key === 'Enter') { event.preventDefault(); apply() } }} />px</label>
+    {wrong && <p className="field-error" id={errorId} role="alert">{IMAGE_WIDTH.min}~{IMAGE_WIDTH.max} 사이의 숫자를 입력해 주세요.</p>}</div>
 }
 
 function LinkPanel({ editor, current, close }: { editor: Editor; current: string; close: () => void }) {

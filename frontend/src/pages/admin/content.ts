@@ -36,7 +36,7 @@ export const fields: Record<Kind, Field[]> = {
     { key: 'bodyMarkdown', label: '이전 본문', type: 'hidden' },
     { key: 'coverImageId', label: '대표 이미지', type: 'media' },
     { key: 'bodyImageIds', label: '본문 이미지', type: 'hidden', list: true, maxItems: 20 },
-    { key: 'memberIds', label: '관련 연구원', type: 'members', maxItems: 100 },
+    { key: 'memberIds', label: '관련 연구원', type: 'members' },
     { key: 'themeIds', label: '관련 연구 테마', type: 'themes', maxItems: 20 },
   ],
   members: [
@@ -60,7 +60,7 @@ export const fields: Record<Kind, Field[]> = {
     { key: 'descriptionHtml', label: '상세 소개 (공개용 영어) · 공개 시 필수', type: 'rich', max: 20000, maxHtml: 80000, legacyKey: 'descriptionMarkdown' },
     { key: 'descriptionMarkdown', label: '이전 상세 소개', type: 'hidden' },
     { key: 'imageId', label: '대표 이미지', type: 'media' },
-    { key: 'memberIds', label: '참여 연구원', type: 'members', maxItems: 100 },
+    { key: 'memberIds', label: '참여 연구원', type: 'members' },
     { key: 'isVisible', label: 'Research 목록과 상세 페이지에 공개', type: 'checkbox', hint: '끄면 방문자에게 보이지 않고 관리자 화면에만 남습니다. 저장해야 반영됩니다.' },
   ],
 }

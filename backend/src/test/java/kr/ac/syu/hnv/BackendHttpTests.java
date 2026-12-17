@@ -139,6 +139,75 @@ class BackendHttpTests {
         return b.json(b.send("GET","/admin/"+resource+"/"+id(item),null,false));
     }
 
+    @Test void newsAndThemesAcceptMoreThanOneHundredParticipantsOnCreateAndUpdate() throws Exception {
+        Browser b=new Browser().ready(); var participants=new ArrayList<String>();
+        for(int i=0;i<101;i++) participants.add(id(b.create("/admin/members",member(true))));
+        for(String resource:List.of("news","themes")) {
+            var input=resource.equals("news")?news("2026-01"):theme(true); input.put("memberIds",participants);
+            JsonNode saved=b.create("/admin/"+resource,input);
+            assertThat(saved.get("memberIds").size()).isEqualTo(101); assertThat(saved.get("members").size()).isEqualTo(101);
+            var reversed=new ArrayList<>(participants); Collections.reverse(reversed); input.put("memberIds",reversed); version(input,saved);
+            var response=b.send("PUT","/admin/"+resource+"/"+id(saved),input,true);
+            assertThat(response.statusCode()).withFailMessage(response.body()).isEqualTo(200); saved=b.json(response);
+            assertThat(saved.get("memberIds").size()).isEqualTo(101);
+            for(int i=0;i<101;i++) assertThat(saved.get("memberIds").get(i).asString()).isEqualTo(reversed.get(i));
+            if(resource.equals("news")) saved=publish(b,saved);
+            var publicDetail=b.json(b.send("GET","/public/"+resource+"/"+id(saved),null,false));
+            assertThat(publicDetail.get("members").size()).isEqualTo(101);
+        }
+    }
+
+    @Test void unlimitedParticipantsStillRejectDuplicateMissingAndDeletedReferencesAtomically() throws Exception {
+        Browser b=new Browser().ready(); JsonNode live=b.create("/admin/members",member(true)),deleted=b.create("/admin/members",member(true));
+        assertThat(b.send("DELETE","/admin/members/"+id(deleted)+"?version="+deleted.get("version").asLong(),null,true).statusCode()).isEqualTo(204);
+        for(String resource:List.of("news","themes")) {
+            var input=resource.equals("news")?news("2026-01"):theme(true); input.put("memberIds",List.of(id(live)));
+            JsonNode saved=b.create("/admin/"+resource,input); version(input,saved);
+            for(var invalid:List.of(List.of(id(live),id(live)),List.of(id(live),"999999999"),List.of(id(live),id(deleted)))) {
+                input.put("memberIds",invalid); input.put("title","Must roll back");
+                var failed=b.send("PUT","/admin/"+resource+"/"+id(saved),input,true);
+                assertThat(failed.statusCode()).withFailMessage(failed.body()).isEqualTo(400);
+                assertThat(b.json(failed).get("code").asString()).isEqualTo("VALIDATION_FAILED");
+                var unchanged=detail(b,resource,saved);
+                assertThat(unchanged.get("version")).isEqualTo(saved.get("version"));
+                assertThat(unchanged.get("title")).isEqualTo(saved.get("title"));
+                assertThat(unchanged.get("memberIds").size()).isEqualTo(1);
+                assertThat(unchanged.get("memberIds").get(0).asString()).isEqualTo(id(live));
+            }
+        }
+    }
+
+    @Test void managedImageWidthRoundTripsAtBoundariesAndInvalidResizeKeepsIdentityAndUsage() throws Exception {
+        Browser b=new Browser().ready(); JsonNode image=b.json(b.upload(png(),"image/png",false)); String imageId=id(image);
+        var input=news("2026-01"); input.put("bodyImageIds",List.of(imageId));
+        input.put("bodyHtml","<p>Before<img data-media-id='"+imageId+"' width='80' height='5' style='width:9999px' src='https://foreign/x'>After</p>");
+        JsonNode saved=publish(b,b.create("/admin/news",input));
+        for(String width:List.of("80","1600")) {
+            if(width.equals("1600")) {
+                input.put("bodyHtml","<p>Before<img data-media-id='"+imageId+"' width='1600' height='5' style='height:1px' src='javascript:bad'>After</p>");
+                version(input,saved); var response=b.send("PUT","/admin/news/"+id(saved),input,true);
+                assertThat(response.statusCode()).withFailMessage(response.body()).isEqualTo(200); saved=b.json(response);
+            }
+            String html=saved.get("bodyHtml").asString(); var node=org.jsoup.Jsoup.parseBodyFragment(html).selectFirst("img");
+            assertThat(node.attr("width")).isEqualTo(width); assertThat(node.attr("data-media-id")).isEqualTo(imageId);
+            assertThat(node.attr("src")).isEqualTo(image.get("url").asString()); assertThat(html).doesNotContain("height", "style", "foreign", "javascript");
+            assertThat(b.json(b.send("GET","/public/news/"+id(saved),null,false)).get("bodyHtml").asString()).isEqualTo(html);
+            assertThat(saved.get("bodyImageIds").size()).isEqualTo(1);
+            assertThat(saved.get("coverImage").get("id").asString()).isEqualTo(imageId);
+        }
+        for(String width:List.of("79","1601","80px","50%","")) {
+            input.put("bodyHtml","<p>Changed<img data-media-id='"+imageId+"' width='"+width+"' src='bad'></p>"); version(input,saved);
+            var failed=b.send("PUT","/admin/news/"+id(saved),input,true); assertThat(failed.statusCode()).isEqualTo(400);
+            assertThat(b.json(failed).get("code").asString()).isEqualTo("VALIDATION_FAILED");
+            JsonNode unchanged=detail(b,"news",saved);
+            assertThat(unchanged.get("version")).isEqualTo(saved.get("version")); assertThat(unchanged.get("bodyHtml")).isEqualTo(saved.get("bodyHtml"));
+        }
+        assertThat(b.send("DELETE","/admin/media/"+imageId+"?version="+image.get("version").asLong(),null,true).statusCode()).isEqualTo(409);
+        input.put("bodyHtml","<p>Before<img data-media-id='"+imageId+"' src='data:bad' style='width:900px' height='100'>After</p>"); version(input,saved);
+        var reset=b.send("PUT","/admin/news/"+id(saved),input,true); assertThat(reset.statusCode()).isEqualTo(200);
+        assertThat(b.json(reset).get("bodyHtml").asString()).doesNotContain("width", "height", "style");
+    }
+
     @Test void inlineManagedImagesRoundTripAtTheirTextPositionsAndReleaseUsageAfterRemoval() throws Exception {
         Browser b=new Browser().ready();
         JsonNode first=b.json(b.upload(png(),"image/png",false)),second=b.json(b.upload(png(),"image/png",false));

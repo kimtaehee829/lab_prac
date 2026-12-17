@@ -12,6 +12,11 @@ export function LoadState({ data, loading, error, retry, korean = false }: { dat
   if (missing && !korean) return <div className="load-state" role="alert"><h1>Page not found</h1><p>This content may have been moved or is no longer available.</p><Link className="button" to="/">Back to home</Link></div>
   return <div className="notice" role="alert"><p>{korean ? errorText(error) : 'We couldn’t load this page. Please try again.'}</p>{!missing && <button type="button" className="button secondary" onClick={retry}>{korean ? '다시 시도' : 'Try again'}</button>}</div>
 }
+/** The supplied logo, always shown whole and on white; its file is replaced, never redrawn here. */
+export function Brand({ korean = false }: { korean?: boolean }) {
+  const name = 'HnV Human and Vision Lab'
+  return <Link className="brand" to="/" aria-label={`${name} ${korean ? '홈' : 'home'}`}><img src="/images/hnv-logo@4x.png" alt={name} width={366} height={205} /></Link>
+}
 /** Native modal dialog: the page behind keeps its state but cannot be focused or clicked. */
 export function Modal({ title, onClose, children }: { title: string; onClose: () => void; children: ReactNode }) {
   const ref = useRef<HTMLDialogElement>(null)
@@ -49,7 +54,7 @@ export function ProfileLinks({ member }: { member: Member }) {
 export function MemberCard({ member, target }: { member: Member; target?: Ref<HTMLElement> }) {
   return <article className="member-card" {...(target ? { ref: target, tabIndex: -1, 'aria-label': member.nameEn || member.nameKo, 'data-target': true } : {})}><Link to={'/people/' + member.id} tabIndex={-1} aria-hidden="true"><img className="portrait" src={member.photo?.url || '/images/member-placeholder.svg'} alt="" loading="lazy" /></Link><h3><Link to={'/people/' + member.id}>{member.nameEn || member.nameKo}</Link></h3><p className="muted">{(member.researchKeywords ?? []).join(' · ')}</p><ProfileLinks member={member} /></article>
 }
-/** Faces only; each links to that person's card in the People list. */
+/** Faces only, for news and research alike; each links to that person's card in the People list. */
 export function Contributors({ members }: { members: Member[] }) {
   return <ul className="contributors">{members.map(member => { const name = member.nameEn || member.nameKo
     return <li key={member.id}><Link to={'/people?member=' + member.id} aria-label={name}><img src={member.photo?.url || '/images/member-placeholder.svg'} alt="" loading="lazy" /><span aria-hidden="true">{name}</span></Link></li> })}</ul>
