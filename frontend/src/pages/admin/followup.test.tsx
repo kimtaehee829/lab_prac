@@ -36,7 +36,7 @@ describe('images inside news text', () => {
     const slow = gate(); const { user, sent } = openApp('/admin/news/12', newsServer({ bodyMarkdown: 'One two' }, uploads(50, () => slow.wait)))
     await field(/^제목/); const editor = richText(BODY); act(() => { editor.commands.setTextSelection(4) })
     await user.upload(screen.getByLabelText(FILES), [png('a.png'), png('b.png')])
-    expect(button('이미지 올리는 중…').disabled).toBe(true); expect(document.querySelector('.image-place')).toBeTruthy()
+    expect(button('파일 올리는 중…').disabled).toBe(true); expect(document.querySelector('.image-place')).toBeTruthy()
     act(() => { editor.commands.insertContentAt(1, 'Start '); editor.commands.insertContentAt(editor.state.doc.content.size - 1, ' end') })
     await act(async () => { slow.open(); await settle(); await settle() })
     expect(editor.getHTML()).toBe(`<p>Start One${img('50')}${img('51')} two end</p>`); expect(document.querySelector('.image-place')).toBeNull()

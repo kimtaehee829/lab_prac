@@ -3,8 +3,9 @@ import ReactMarkdown from 'react-markdown'
 import { Link } from 'react-router-dom'
 import { ApiError } from '../lib/api'
 import { articleHtml, imageIdsIn, isBlankHtml, sanitizeHtml } from '../lib/richText'
+import { fileDetail, fileLabel, fileUrl } from '../lib/attachments'
 import { errorText } from '../lib/messages'
-import { categoryLabels, monthLabel, type Media, type Member, type News, type Theme } from '../lib/types'
+import { categoryLabels, monthLabel, type Attachment, type Media, type Member, type News, type Theme } from '../lib/types'
 export function LoadState({ data, loading, error, retry, korean = false }: { data?: unknown; loading: boolean; error?: Error; retry: () => void; korean?: boolean }) {
   if (loading) return data === undefined ? <p className="load-state" role="status">{korean ? '불러오는 중…' : 'Loading…'}</p> : null
   if (!error) return null
@@ -58,6 +59,12 @@ export function MemberCard({ member, target }: { member: Member; target?: Ref<HT
 export function Contributors({ members }: { members: Member[] }) {
   return <ul className="contributors">{members.map(member => { const name = member.nameEn || member.nameKo
     return <li key={member.id}><Link to={'/people?member=' + member.id} aria-label={name}><img src={member.photo?.url || '/images/member-placeholder.svg'} alt="" loading="lazy" /><span aria-hidden="true">{name}</span></Link></li> })}</ul>
+}
+/** Documents to download, always the last part of a page. The server decides how the browser treats them. */
+export function Attachments({ files = [] }: { files?: Attachment[] }) {
+  const items = files.flatMap(file => { const url = fileUrl(file, 'public'); return url ? [{ file, url }] : [] })
+  if (!items.length) return null
+  return <section className="related attachments"><h2>Attachments</h2><ul>{items.map(({ file, url }) => <li key={file.id}><a href={url} download><bdi>{fileLabel(file.fileName)}</bdi> <small>{fileDetail(file)}</small></a></li>)}</ul></section>
 }
 export function Pagination({ page, total, change, korean = false }: { page: number; total: number; change: (page: number) => void; korean?: boolean }) {
   if (total < 2) return null

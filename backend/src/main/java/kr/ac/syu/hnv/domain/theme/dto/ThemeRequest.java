@@ -17,5 +17,6 @@ public record ThemeRequest(
         List<String> memberIds,
         @Min(0) @Max(9999) Integer sortOrder,
         boolean isVisible,
+        List<@NotBlank String> attachmentIds,
         @PositiveOrZero Long version) {
 }

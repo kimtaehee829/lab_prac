@@ -20,5 +20,6 @@ public record NewsRequest(
         @Size(max = 20) List<String> bodyImageIds,
         List<String> memberIds,
         @Size(max = 20) List<String> themeIds,
+        List<@NotBlank String> attachmentIds,
         @PositiveOrZero Long version) {
 }

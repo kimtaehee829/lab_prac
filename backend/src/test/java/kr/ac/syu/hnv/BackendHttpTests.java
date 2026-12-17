@@ -10,6 +10,8 @@ import java.time.*;
 import java.util.*;
 import javax.imageio.ImageIO;
 import kr.ac.syu.hnv.domain.admin.service.AdminAccountService;
+import kr.ac.syu.hnv.domain.attachment.storage.AttachmentStorage;
+import kr.ac.syu.hnv.domain.attachment.service.DocumentValidatorTests;
 import kr.ac.syu.hnv.domain.auth.service.*;
 import kr.ac.syu.hnv.domain.media.entity.Media;
 import kr.ac.syu.hnv.domain.media.service.*;
@@ -41,13 +43,14 @@ class BackendHttpTests {
     @Autowired MediaService media;
     @MockitoSpyBean EntityLocker locker;
     @MockitoSpyBean ImageStorage storage;
+    @MockitoSpyBean AttachmentStorage attachmentStorage;
     @Autowired ImageProcessor imageProcessor;
     static final String PASSWORD="Tests-only-password9";
 
     @BeforeEach void reset() {
-        for(String table:List.of("SPRING_SESSION_ATTRIBUTES","SPRING_SESSION","news_image","news_member","news_theme","theme_member","site_theme","site_news","member_keyword")) sql.update("DELETE FROM "+table);
+        for(String table:List.of("SPRING_SESSION_ATTRIBUTES","SPRING_SESSION","news_attachment","theme_attachment","news_image","news_member","news_theme","theme_member","site_theme","site_news","member_keyword")) sql.update("DELETE FROM "+table);
         sql.update("UPDATE site_settings SET hero_image_id=NULL,version=0");
-        for(String table:List.of("news","research_theme","member","media","admin_account","storage_task")) sql.update("DELETE FROM "+table);
+        for(String table:List.of("news","research_theme","member","media","attachment","admin_account","storage_task")) sql.update("DELETE FROM "+table);
         sql.update("DELETE FROM login_attempt WHERE bucket_key<>'mutex'");
         assertThat(accounts.bootstrap()).isTrue();
     }
@@ -99,6 +102,18 @@ class BackendHttpTests {
                 .POST(HttpRequest.BodyPublishers.ofByteArray(buffer.toByteArray())).build();
             return client.send(request,HttpResponse.BodyHandlers.ofString());
         }
+        HttpResponse<String> document(byte[] bytes,String name,boolean csrf) throws Exception {
+            if(csrf) refreshCsrf(); String boundary="AttachmentBoundary"; var buffer=new ByteArrayOutputStream();
+            buffer.write(("--"+boundary+"\r\nContent-Disposition: form-data; name=\"file\"; filename=\""+name+"\"\r\nContent-Type: application/x-fake\r\n\r\n").getBytes(StandardCharsets.UTF_8));
+            buffer.write(bytes);buffer.write(("\r\n--"+boundary+"--\r\n").getBytes(StandardCharsets.UTF_8));
+            var request=HttpRequest.newBuilder(URI.create("http://localhost:"+port+"/api/v1/admin/attachments"))
+                    .header("Content-Type","multipart/form-data; boundary="+boundary);
+            if(csrf) request.header("X-CSRF-TOKEN",token);
+            return client.send(request.POST(HttpRequest.BodyPublishers.ofByteArray(buffer.toByteArray())).build(),HttpResponse.BodyHandlers.ofString());
+        }
+        HttpResponse<byte[]> download(String method,String path) throws Exception {
+            return client.send(HttpRequest.newBuilder(URI.create("http://localhost:"+port+path)).method(method,HttpRequest.BodyPublishers.noBody()).build(),HttpResponse.BodyHandlers.ofByteArray());
+        }
     }
     static Map<String,Object> map(Object... pairs) {
         var m=new LinkedHashMap<String,Object>();
@@ -137,6 +152,132 @@ class BackendHttpTests {
     }
     JsonNode detail(Browser b,String resource,JsonNode item) throws Exception {
         return b.json(b.send("GET","/admin/"+resource+"/"+id(item),null,false));
+    }
+
+    JsonNode document(Browser b,String name) throws Exception {
+        var response=b.document(DocumentValidatorTests.pdf(),name,true);
+        assertThat(response.statusCode()).withFailMessage(response.body()).isEqualTo(201);return b.json(response);
+    }
+    String publicDocument(JsonNode document) {return "/api/v1/public/attachments/"+id(document)+"/download";}
+
+    @Test void attachmentsRequireAuthenticationCsrfAndCompletedPasswordChange() throws Exception {
+        Browser b=new Browser(); byte[] pdf=DocumentValidatorTests.pdf();
+        assertThat(b.document(pdf,"report.pdf",false).statusCode()).isEqualTo(401);
+        assertThat(b.download("GET","/api/v1/admin/attachments/1/download").statusCode()).isEqualTo(401);
+        assertThat(b.download("HEAD","/api/v1/admin/attachments/1/download").statusCode()).isEqualTo(401);
+        b.login("0000"); assertThat(b.document(pdf,"report.pdf",true).statusCode()).isEqualTo(403);
+        assertThat(b.download("GET","/api/v1/admin/attachments/1/download").statusCode()).isEqualTo(403);
+        b.send("PUT","/auth/password",map("currentPassword","0000","newPassword",PASSWORD),true);b.login(PASSWORD);
+        assertThat(b.document(pdf,"report.pdf",false).statusCode()).isEqualTo(403);
+        assertThat(b.document(pdf,"report.pdf",true).statusCode()).isEqualTo(201);
+    }
+
+    @Test void unicodeDocumentDownloadUsesProtectedNamespaceSafeDispositionAndHead() throws Exception {
+        Browser b=new Browser().ready();JsonNode file=document(b,"연구 자료.pdf");
+        String path="/api/v1/admin/attachments/"+id(file)+"/download";
+        assertThat(file.get("downloadUrl").asString()).isEqualTo(path);
+        assertThat(file.get("fileName").asString()).isEqualTo("연구 자료.pdf");
+        assertThat(file.get("contentType").asString()).isEqualTo("application/pdf");
+        var downloaded=b.download("GET",path); assertThat(downloaded.statusCode()).isEqualTo(200);
+        assertThat(downloaded.body().length).isEqualTo(file.get("sizeBytes").asInt());
+        assertThat(new String(downloaded.body(),0,5,StandardCharsets.US_ASCII)).isEqualTo("%PDF-");
+        String disposition=downloaded.headers().firstValue("Content-Disposition").orElseThrow();
+        assertThat(disposition).startsWith("attachment;").contains("filename*=UTF-8''").doesNotContain("\r","\n");
+        assertThat(org.springframework.http.ContentDisposition.parse(disposition).getFilename()).isEqualTo("연구 자료.pdf");
+        assertThat(downloaded.headers().firstValue("Content-Type")).contains("application/pdf");
+        assertThat(downloaded.headers().firstValue("Cache-Control").orElse("")).contains("no-store");
+        assertThat(downloaded.headers().firstValue("X-Content-Type-Options")).contains("nosniff");
+        var head=b.download("HEAD",path);assertThat(head.statusCode()).isEqualTo(200);assertThat(head.body()).isEmpty();
+        assertThat(head.headers().firstValue("Content-Length")).contains(file.get("sizeBytes").asString());
+        String key=sql.queryForObject("SELECT storage_key FROM attachment WHERE id=?",String.class,Long.parseLong(id(file)));
+        assertThat(key).doesNotContain("연구","자료");
+        assertThat(b.send("GET","/../media/"+key,null,false).statusCode()).isNotEqualTo(200);
+        var anonymous=new Browser(); assertThat(anonymous.download("GET",publicDocument(file)).statusCode()).isEqualTo(404);
+        assertThat(anonymous.download("HEAD",publicDocument(file)).statusCode()).isEqualTo(404);
+    }
+
+    @Test void attachmentDownloadsFollowAllLiveNewsAndThemeVisibilityReferences() throws Exception {
+        Browser b=new Browser().ready(),anonymous=new Browser(); JsonNode file=document(b,"reference.pdf"); String publicPath=publicDocument(file);
+        var input=news("2026-01");input.put("attachmentIds",List.of(id(file)));JsonNode saved=b.create("/admin/news",input);
+        var absent=anonymous.download("GET","/api/v1/public/attachments/999999999/download");
+        assertThat(anonymous.download("GET",publicPath).body()).isEqualTo(absent.body());
+        saved=publish(b,saved);
+        var publicDetail=b.json(b.send("GET","/public/news/"+id(saved),null,false));
+        assertThat(publicDetail.get("attachments").get(0).get("downloadUrl").asString()).isEqualTo(publicPath);
+        assertThat(anonymous.download("GET",publicPath).statusCode()).isEqualTo(200);
+        assertThat(anonymous.download("HEAD",publicPath).statusCode()).isEqualTo(200);
+        var t=theme(true);t.put("attachmentIds",List.of(id(file)));JsonNode theme=b.create("/admin/themes",t);
+        assertThat(b.json(b.send("GET","/public/themes/"+id(theme),null,false)).get("attachments").get(0).get("downloadUrl").asString()).isEqualTo(publicPath);
+        var hidden=b.send("PATCH","/admin/news/"+id(saved)+"/status",map("status","HIDDEN","version",saved.get("version").asLong()),true);assertThat(hidden.statusCode()).isEqualTo(200);saved=b.json(hidden);
+        assertThat(anonymous.download("GET",publicPath).statusCode()).isEqualTo(200);
+        t.put("isVisible",false);version(t,theme);var hideTheme=b.send("PUT","/admin/themes/"+id(theme),t,true);assertThat(hideTheme.statusCode()).isEqualTo(200);theme=b.json(hideTheme);
+        assertThat(anonymous.download("GET",publicPath).body()).isEqualTo(absent.body());
+        assertThat(anonymous.download("HEAD",publicPath).statusCode()).isEqualTo(404);
+        assertThat(b.send("DELETE","/admin/themes/"+id(theme)+"?version="+theme.get("version").asLong(),null,true).statusCode()).isEqualTo(204);
+        assertThat(b.send("DELETE","/admin/news/"+id(saved)+"?version="+saved.get("version").asLong(),null,true).statusCode()).isEqualTo(204);
+        assertThat(anonymous.download("GET",publicPath).body()).isEqualTo(absent.body());
+        assertThat(b.download("GET",file.get("downloadUrl").asString()).statusCode()).isEqualTo(200);
+    }
+
+    @Test void attachmentAssociationOmissionPreservesExplicitEmptyDetachesAndOrderingPersists() throws Exception {
+        Browser b=new Browser().ready();JsonNode a=document(b,"first.pdf"),c=document(b,"second.pdf");
+        for(String resource:List.of("news","themes")) {
+            var input=resource.equals("news")?news("2026-01"):theme(true);input.put("attachmentIds",List.of(id(a),id(c)));
+            JsonNode saved=b.create("/admin/"+resource,input);assertThat(saved.get("attachments").size()).isEqualTo(2);
+            assertThat(saved.get("attachments").get(0).get("downloadUrl").asString()).isEqualTo(a.get("downloadUrl").asString());
+            input.remove("attachmentIds");version(input,saved);var preserved=b.send("PUT","/admin/"+resource+"/"+id(saved),input,true);assertThat(preserved.statusCode()).isEqualTo(200);saved=b.json(preserved);
+            assertThat(saved.get("attachments").size()).isEqualTo(2);
+            input.put("attachmentIds",List.of(id(c),id(a)));version(input,saved);var reordered=b.send("PUT","/admin/"+resource+"/"+id(saved),input,true);assertThat(reordered.statusCode()).withFailMessage(reordered.body()).isEqualTo(200);saved=b.json(reordered);
+            assertThat(saved.get("attachments").get(0).get("id").asString()).isEqualTo(id(c));
+            assertThat(saved.get("attachments").get(1).get("id").asString()).isEqualTo(id(a));
+            input.put("attachmentIds",List.of());version(input,saved);var cleared=b.send("PUT","/admin/"+resource+"/"+id(saved),input,true);assertThat(cleared.statusCode()).isEqualTo(200);
+            assertThat(b.json(cleared).get("attachments").size()).isZero();
+            var legacy=resource.equals("news")?news("2026-01"):theme(true);assertThat(b.create("/admin/"+resource,legacy).get("attachments").size()).isZero();
+        }
+        assertThat(sql.queryForObject("SELECT COUNT(*) FROM attachment",Long.class)).isEqualTo(2);
+        assertThat(new Browser().download("GET",publicDocument(a)).statusCode()).isEqualTo(404);
+    }
+
+    @Test void staleOrInvalidAttachmentAssociationWritesRollBackAtomically() throws Exception {
+        Browser b=new Browser().ready();JsonNode a=document(b,"first.pdf"),deleted=document(b,"deleted.pdf");
+        sql.update("UPDATE attachment SET deleted_at=CURRENT_TIMESTAMP WHERE id=?",Long.parseLong(id(deleted)));
+        for(String resource:List.of("news","themes")) {
+            var input=resource.equals("news")?news("2026-01"):theme(true);input.put("attachmentIds",List.of(id(a)));JsonNode saved=b.create("/admin/"+resource,input);
+            for(var ids:List.of(List.of(id(a),id(a)),List.of("999999999"),List.of(id(deleted)))) {
+                input.put("attachmentIds",ids);input.put("title","Must roll back");version(input,saved);
+                var failed=b.send("PUT","/admin/"+resource+"/"+id(saved),input,true);assertThat(failed.statusCode()).withFailMessage(failed.body()).isEqualTo(400);
+                JsonNode unchanged=detail(b,resource,saved);assertThat(unchanged.get("version")).isEqualTo(saved.get("version"));
+                assertThat(unchanged.get("title")).isEqualTo(saved.get("title"));assertThat(unchanged.get("attachments").get(0).get("id").asString()).isEqualTo(id(a));
+            }
+            input.put("attachmentIds",List.of());version(input,saved);var good=b.send("PUT","/admin/"+resource+"/"+id(saved),input,true);assertThat(good.statusCode()).isEqualTo(200);
+            input.put("attachmentIds",List.of(id(a)));assertThat(b.send("PUT","/admin/"+resource+"/"+id(saved),input,true).statusCode()).isEqualTo(409);
+            assertThat(detail(b,resource,saved).get("attachments").size()).isZero();
+        }
+    }
+
+    @Test void attachmentStorageFailuresDoNotSucceedOrExposePathsAndIoHasNoTransaction() throws Exception {
+        Browser b=new Browser().ready();
+        org.mockito.Mockito.doThrow(AttachmentStorage.unavailable()).when(attachmentStorage).put(org.mockito.ArgumentMatchers.anyString(),org.mockito.ArgumentMatchers.any(byte[].class),org.mockito.ArgumentMatchers.anyString());
+        var failed=b.document(DocumentValidatorTests.pdf(),"failed.pdf",true);assertThat(failed.statusCode()).isEqualTo(503);
+        assertThat(sql.queryForObject("SELECT COUNT(*) FROM attachment",Long.class)).isZero();
+        org.mockito.Mockito.doAnswer(call->{assertThat(org.springframework.transaction.support.TransactionSynchronizationManager.isActualTransactionActive()).isFalse();return call.callRealMethod();})
+                .when(attachmentStorage).put(org.mockito.ArgumentMatchers.anyString(),org.mockito.ArgumentMatchers.any(byte[].class),org.mockito.ArgumentMatchers.anyString());
+        JsonNode file=document(b,"good.pdf");
+        org.mockito.Mockito.doAnswer(call->{assertThat(org.springframework.transaction.support.TransactionSynchronizationManager.isActualTransactionActive()).isFalse();return call.callRealMethod();})
+                .when(attachmentStorage).read(org.mockito.ArgumentMatchers.anyString());
+        assertThat(b.download("GET",file.get("downloadUrl").asString()).statusCode()).isEqualTo(200);
+        org.mockito.Mockito.doThrow(AttachmentStorage.unavailable()).when(attachmentStorage).read(org.mockito.ArgumentMatchers.anyString());
+        var error=b.download("GET",file.get("downloadUrl").asString());assertThat(error.statusCode()).isEqualTo(503);
+        assertThat(new String(error.body(),StandardCharsets.UTF_8)).contains("STORAGE_UNAVAILABLE").doesNotContain("C:","storage_key","attachments/");
+    }
+
+    @Test void attachmentMultipartLimitAndExplicitImageLimitRemainDistinct() throws Exception {
+        Browser b=new Browser().ready();
+        var tooLarge=b.document(new byte[20*1024*1024+1],"large.txt",true);assertThat(tooLarge.statusCode()).withFailMessage(tooLarge.body()).isEqualTo(413);
+        assertThat(b.json(tooLarge).get("code").asString()).isEqualTo("UPLOAD_TOO_LARGE");
+        assertThat(b.upload(new byte[5*1024*1024+1],"image/png").statusCode()).isEqualTo(413);
+        assertThat(b.document("not a PDF".getBytes(StandardCharsets.UTF_8),"spoof.pdf",true).statusCode()).isEqualTo(400);
+        var actual=b.document(DocumentValidatorTests.sample("hwpx"),"정상.hwpx",true);assertThat(actual.statusCode()).withFailMessage(actual.body()).isEqualTo(201);
     }
 
     @Test void newsAndThemesAcceptMoreThanOneHundredParticipantsOnCreateAndUpdate() throws Exception {

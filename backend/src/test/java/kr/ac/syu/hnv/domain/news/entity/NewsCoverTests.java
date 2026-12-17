@@ -15,7 +15,7 @@ class NewsCoverTests {
         Media first = Media.builder().now(now).build();
         Media second = Media.builder().now(now).build();
         var request = new NewsRequest("Title", "Summary", "2026-01", NewsCategory.RESEARCH,
-                "Body", null, null, List.of(), List.of(), List.of(), null);
+                "Body", null, null, List.of(), List.of(), List.of(), null, null);
         var news = News.create(request, new NewsReferences(null, List.of(deleted, second, first), List.of(), List.of()), null, now);
         assertThat(news.getEffectiveCoverImage()).isSameAs(second);
         assertThat(news.getCoverImage()).isNull();

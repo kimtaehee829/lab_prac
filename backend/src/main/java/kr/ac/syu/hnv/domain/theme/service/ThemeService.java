@@ -1,6 +1,7 @@
 package kr.ac.syu.hnv.domain.theme.service;
 
 import kr.ac.syu.hnv.domain.media.entity.Media;
+import kr.ac.syu.hnv.domain.attachment.entity.Attachment;
 import kr.ac.syu.hnv.domain.member.entity.Member;
 import kr.ac.syu.hnv.domain.news.dto.NewsResponse;
 import kr.ac.syu.hnv.domain.news.repository.NewsRepository;
@@ -80,6 +81,7 @@ public class ThemeService {
         Media image = contentFinder.reference(Media.class, request.imageId());
         List<Member> members = contentFinder.references(Member.class, request.memberIds());
         Theme theme = Theme.create(request, image, members, clock.instant());
+        theme.replaceAttachments(contentFinder.references(Attachment.class, request.attachmentIds()));
         theme.reorder(last);
         return finish(themeRepository.save(theme));
     }
@@ -91,7 +93,9 @@ public class ThemeService {
         theme.requireVersion(request.version());
         Media image = contentFinder.reference(Media.class, request.imageId());
         List<Member> members = contentFinder.references(Member.class, request.memberIds());
+        List<Attachment> attachments = request.attachmentIds() == null ? null : contentFinder.references(Attachment.class, request.attachmentIds());
         theme.update(request, image, members);
+        if (attachments != null) theme.replaceAttachments(attachments);
         return finish(theme);
     }
 

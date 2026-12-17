@@ -1,23 +1,30 @@
-import { useState, type ReactNode } from 'react'
+import { useRef, useState, type ReactNode } from 'react'
+import { fileProblem } from '../../lib/attachments'
+import { ApiError } from '../../lib/api'
+import { errorText } from '../../lib/messages'
 import { useAll, type Resource } from '../../lib/useResource'
-import { statusLabels, type Media, type Member, type News, type Theme } from '../../lib/types'
+import { statusLabels, type Attachment, type Media, type Member, type News, type Theme } from '../../lib/types'
 import type { Errors, Field, PickerType, Row, Value, Values } from './content'
+import { FilesField } from './FilesField'
 import { MediaField } from './MediaFields'
 import { RichText } from './RichText'
+import { useUploads } from './Uploader'
 
 type Option = { id: string; name: string; isPublic: boolean }
 type Source = { options: Option[]; loading: boolean; failed: boolean; reload: () => void }
 /** `images` holds the pictures this form uses: those the server sent with the content and those uploaded here. */
-export type Catalog = { images: Media[]; addImage: (media: Media) => void; learn: (row: Row) => void; members: Resource<Member[]>; themes: Resource<Theme[]>; news: Resource<News[]> }
+export type Catalog = { images: Media[]; addImage: (media: Media) => void; files: Attachment[]; addFile: (file: Attachment) => void; learn: (row: Row) => void; members: Resource<Member[]>; themes: Resource<Theme[]>; news: Resource<News[]> }
 const imagesOf = (row?: Row) => [row?.photo, row?.image, row?.heroImage, row?.coverImage, ...(row?.bodyImages as Media[] | undefined || [])].filter((item): item is Media => !!item)
-const merge = (next: Media[], known: Media[]) => [...next, ...known.filter(item => !next.some(other => other.id === item.id))]
+const filesOf = (row?: Row) => (row?.attachments as Attachment[] | undefined) || []
+const merge = <T extends { id: string }>(next: T[], known: T[]) => [...next, ...known.filter(item => !next.some(other => other.id === item.id))]
 
 /** Loads every page of only those lists the form can link to. */
 export function useCatalog(definitions: Field[], row?: Row): Catalog {
   const needs = (type: string) => definitions.some(field => field.type === type)
-  const [images, setImages] = useState(() => imagesOf(row))
+  const [images, setImages] = useState(() => imagesOf(row)); const [files, setFiles] = useState(() => filesOf(row))
   return {
-    images, addImage: item => setImages(known => merge([item], known)), learn: next => setImages(known => merge(imagesOf(next), known)),
+    images, addImage: item => setImages(known => merge([item], known)), learn: next => { setImages(known => merge(imagesOf(next), known)); setFiles(known => merge(filesOf(next), known)) },
+    files, addFile: item => setFiles(known => merge([item], known)),
     members: useAll<Member>(needs('members') ? '/admin/members' : null), themes: useAll<Theme>(needs('themes') ? '/admin/themes' : null), news: useAll<News>(needs('news') ? '/admin/news' : null),
   }
 }
@@ -63,8 +70,20 @@ function Picker({ field, source, selected, set, error, errorId }: { field: Field
   </fieldset>
 }
 
+const documents = {
+  path: '/admin/attachments', problem: fileProblem,
+  explain: (error: unknown) => error instanceof ApiError && error.status === 413 ? '파일은 20 MiB 이하여야 합니다.' : error instanceof ApiError && error.status === 415 ? '지원하지 않거나 확장자와 내용이 다른 파일입니다.' : errorText(error),
+}
 export function Fields({ definitions, values, set, errors, catalog, disabled, setPending }: { definitions: Field[]; values: Values; set: (key: string, value: Value | ((previous: Value) => Value)) => void; errors: Errors; catalog: Catalog; disabled: boolean; setPending: (key: string, count: number) => void }) {
   const bodyImages = values.bodyImageIds
+  // Shared by the file button of the text editor and the list at the end of the form; unused by forms without files.
+  const filesKey = definitions.find(field => field.type === 'files')?.key; const picker = useRef<HTMLInputElement>(null); const attached = filesKey && values[filesKey] as string[] | null || []
+  const uploads = useUploads<Attachment>({
+    target: documents, onPending: count => { if (filesKey) setPending(filesKey, count) },
+    onUploaded: item => { catalog.addFile(item); if (filesKey) set(filesKey, previous => [...(previous as string[] | null || []).filter(id => id !== item.id), item.id]) },
+  })
+  const failed = uploads.items.filter(item => item.state === 'failed').length
+  const note = uploads.busy ? '첨부 파일을 올리는 중입니다.' : failed ? `올리지 못한 첨부 파일 ${failed}개를 맨 아래에서 확인해 주세요.` : attached.length ? `첨부 파일 ${attached.length}개는 맨 아래 목록에 있습니다.` : undefined
   return <>{definitions.filter(field => field.type !== 'hidden').map(field => {
     const { key, label, max } = field; const type = field.type || 'text'; const value = values[key]; const error = errors[key]; const errorId = `error-${key}`
     const invalid = { 'data-invalid': !!error || undefined, 'aria-invalid': !!error || undefined, 'aria-describedby': error ? errorId : undefined }
@@ -74,8 +93,9 @@ export function Fields({ definitions, values, set, errors, catalog, disabled, se
     if (type === 'checkbox') control = <><label className="check"><input type="checkbox" checked={!!value} {...invalid} aria-describedby={[error && errorId, field.hint && hintId].filter(Boolean).join(' ') || undefined} onChange={event => set(key, event.target.checked)} />{label}</label>{field.hint && <small className="field-hint" id={hintId}>{field.hint}</small>}</>
     else if (type === 'members' || type === 'themes' || type === 'news') control = <Picker field={field} source={sourceOf(catalog, type)} selected={Array.isArray(value) ? value : []} set={next => set(key, next)} error={error} errorId={errorId} />
     else if (type === 'media') control = <MediaField field={field} value={text} images={catalog.images} add={catalog.addImage} set={next => set(key, next)} onPending={count => setPending(key, count)} error={error} errorId={errorId} automatic={key === 'coverImageId' && Array.isArray(bodyImages) ? bodyImages[0] : undefined} />
+    else if (type === 'files') control = <FilesField field={field} ids={attached} files={catalog.files} uploads={uploads} input={picker} disabled={disabled} set={next => set(key, next)} error={error} errorId={errorId} />
     else if (type === 'select') control = <label>{label}<select value={text} {...invalid} onChange={event => set(key, event.target.value)}>{field.options?.map(([id, name]) => <option key={id} value={id}>{name}</option>)}</select></label>
-    else if (type === 'rich') control = <RichText label={label} value={typeof value === 'string' ? value : null} legacy={String(values[field.legacyKey!] || '')} max={max} disabled={disabled} invalid={!!error} errorId={error ? errorId : undefined} onChange={next => set(key, next)}
+    else if (type === 'rich') control = <RichText label={label} value={typeof value === 'string' ? value : null} legacy={String(values[field.legacyKey!] || '')} max={max} disabled={disabled} invalid={!!error} errorId={error ? errorId : undefined} onChange={next => set(key, next)} attach={field.filesKey ? { blocked: uploads.blocked, note, open: () => picker.current?.click() } : undefined}
       images={field.imagesKey ? { ids: values[field.imagesKey] as string[], max: definitions.find(item => item.key === field.imagesKey)!.maxItems!, media: catalog.images, add: catalog.addImage, onChange: ids => set(field.imagesKey!, ids), onPending: count => setPending(key, count) } : undefined} />
     else if (type === 'textarea') control = <label>{label}<textarea value={text} rows={3} maxLength={max} aria-required={field.required} {...invalid} onChange={event => set(key, event.target.value)} /></label>
     else control = <label>{label}<input value={text} type={type === 'csv' ? 'text' : type} maxLength={max} aria-required={field.required} {...invalid} onChange={event => set(key, event.target.value)} /></label>
