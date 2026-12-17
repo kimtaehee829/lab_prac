@@ -32,12 +32,28 @@ public final class RichText {
         return sanitizeDocument(html, visibleLimit, null);
     }
 
-    /** News only: URLs must come from live media locked by relationship validation. */
-    public static String sanitize(String html, int visibleLimit, Map<String, String> managedImages) {
-        return sanitizeDocument(html, visibleLimit, Map.copyOf(managedImages));
+    /**
+     * News only: each image must name live media locked by relationship validation. Images are stored by
+     * media id alone; {@link #withImageUrls} adds the current address when the document is returned.
+     */
+    public static String sanitize(String html, int visibleLimit, Set<String> managedImageIds) {
+        return sanitizeDocument(html, visibleLimit, Set.copyOf(managedImageIds));
     }
 
-    private static String sanitizeDocument(String html, int visibleLimit, Map<String, String> managedImages) {
+    /** Sets each stored image's src from the current media addresses and drops images whose media is gone. */
+    public static String withImageUrls(String html, Map<String, String> imageUrls) {
+        if (Texts.isBlank(html) || !html.contains("<img")) return html;
+        var document = Jsoup.parseBodyFragment(html);
+        for (Element image : document.select("img")) {
+            String url = imageUrls.get(image.attr("data-media-id"));
+            if (url == null) image.remove();
+            else image.attr("src", url);
+        }
+        document.outputSettings().prettyPrint(false);
+        return document.body().html();
+    }
+
+    private static String sanitizeDocument(String html, int visibleLimit, Set<String> managedImages) {
         if (Texts.isBlank(html)) return null;
         var dirty = Jsoup.parseBodyFragment(html);
         for (Element element : dirty.getAllElements()) {
@@ -55,7 +71,7 @@ public final class RichText {
         if (managedImages != null) {
             for (Element image : dirty.select("img")) {
                 String id = image.attr("data-media-id");
-                if (!id.matches("[1-9][0-9]{0,18}") || !managedImages.containsKey(id)) {
+                if (!id.matches("[1-9][0-9]{0,18}") || !managedImages.contains(id)) {
                     throw CustomException.invalid("Each inline image needs a live data-media-id included in bodyImageIds.");
                 }
                 String alt = image.attr("alt");
@@ -67,14 +83,14 @@ public final class RichText {
                         throw CustomException.invalid("Inline image width must be an integer from 80 to 1600 pixels.");
                     }
                 }
-                // Discard every supplied attribute, including src, before writing canonical values.
+                // Discard every supplied attribute, including src; the address is added when the document is read.
                 image.clearAttributes();
-                image.attr("data-media-id", id).attr("src", managedImages.get(id)).attr("alt", alt);
+                image.attr("data-media-id", id).attr("alt", alt);
                 if (width != null) image.attr("width", width);
             }
             // This private allowlist is used only after every image has passed the mapping check.
             cleaner = new Cleaner(new Safelist(TEXT_ALLOWLIST).addTags("img")
-                    .addAttributes("img", "data-media-id", "src", "alt", "width"));
+                    .addAttributes("img", "data-media-id", "alt", "width"));
         }
         var clean = cleaner.clean(dirty);
         clean.outputSettings().prettyPrint(false);

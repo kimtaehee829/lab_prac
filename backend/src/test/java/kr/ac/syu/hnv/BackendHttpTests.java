@@ -125,7 +125,7 @@ class BackendHttpTests {
         return result.isFailure()?result.error().getStatus():200;
     }
     Media uploaded(String key) {
-        return Media.builder().storageKey(key).url(storage.url(key)).contentType("image/png").width(3).height(2).sizeBytes(10).now(Instant.now()).build();
+        return Media.builder().storageKey(key).contentType("image/png").width(3).height(2).sizeBytes(10).now(Instant.now()).build();
     }
     Map<String,Object> member(boolean visible) {
         return map("nameKo","예시 연구원","nameEn","Example Researcher","role","MS","membershipStatus","CURRENT","bio","Example biography.",
@@ -333,6 +333,9 @@ class BackendHttpTests {
             assertThat(node.attr("width")).isEqualTo(width); assertThat(node.attr("data-media-id")).isEqualTo(imageId);
             assertThat(node.attr("src")).isEqualTo(image.get("url").asString()); assertThat(html).doesNotContain("height", "style", "foreign", "javascript");
             assertThat(b.json(b.send("GET","/public/news/"+id(saved),null,false)).get("bodyHtml").asString()).isEqualTo(html);
+            String stored=sql.queryForObject("SELECT body_html FROM news WHERE id=?",String.class,Long.parseLong(id(saved)));
+            assertThat(stored).contains("data-media-id=\""+imageId+"\"").doesNotContain("src=",image.get("url").asString());
+            assertThat(sql.queryForObject("SELECT count(*) FROM information_schema.columns WHERE lower(table_name)='media' AND lower(column_name)='url'",Integer.class)).isZero();
             assertThat(saved.get("bodyImageIds").size()).isEqualTo(1);
             assertThat(saved.get("coverImage").get("id").asString()).isEqualTo(imageId);
         }

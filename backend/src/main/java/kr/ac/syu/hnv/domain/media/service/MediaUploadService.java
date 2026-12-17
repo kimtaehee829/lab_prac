@@ -32,7 +32,6 @@ public class MediaUploadService {
         imageStorage.put(key, image.bytes(), image.contentType());
         Media media = Media.builder()
                 .storageKey(key)
-                .url(imageStorage.url(key))
                 .contentType(image.contentType())
                 .sizeBytes(image.bytes().length)
                 .width(image.width())
