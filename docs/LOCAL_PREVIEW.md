@@ -1,6 +1,6 @@
 # 실행 중인 로컬 연습 미리보기
 
-최신 실행(2026-12-18 06:48): 문서 파일 첨부 반영. 백엔드 Java PID 25632(C:\hnvWeb\backend, 18080), 프론트 Vite PID 35420(5173, 그대로)이다. 로컬 MySQL hnv에 V4를 적용했으며 적용 전 백업은 사용자 폴더의 hnv-backups에 있다. 첨부 파일은 backend/var/attachments에 저장한다. 로그 build/local-preview/attachments-064808.*.log. 아래 이전 PID보다 이 정보가 우선한다.
+최신 실행(2026-12-18 06:48): 문서 파일 첨부 반영. 백엔드 Java PID 25632(C:\hnvWeb\backend, 18080), 프론트 Vite PID 38616(5173, 06:54 재시작, BACKEND_URL=http://127.0.0.1:18080)이다. 이전 Vite가 지운 파일을 계속 불러와 빈 화면이 되면 Vite를 다시 켠다. 로컬 MySQL hnv에 V4를 적용했으며 적용 전 백업은 사용자 폴더의 hnv-backups에 있다. 첨부 파일은 backend/var/attachments에 저장한다. 로그 build/local-preview/attachments-064808.*.log. 아래 이전 PID보다 이 정보가 우선한다.
 
 최신 브랜드·편집 반영(2026-12-18): backendJavaPID4088/frontendLauncherPID37544. 제공 로고·군청색·이미지크기조절·역할별관리 반영.5173 주소와 실제MySQL·변경한 비밀번호 유지. logs polish-*.log. 아래 이전PID보다 이 정보가 우선하며 종료 전 실제소유자를 확인한다. 상세 reviews/ADMIN_POLISH_INTEGRATION.md.
 
