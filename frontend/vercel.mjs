@@ -1,3 +1,4 @@
+import { deploymentEnv, routes } from '@vercel/config/v1';
 // Each Vercel environment must explicitly select its API server.
 const variable = process.env.VERCEL_ENV === 'preview' ? 'PREVIEW_BACKEND_URL' : 'BACKEND_URL';
 const value = process.env.VERCEL_ENV === 'preview' ? process.env.PREVIEW_BACKEND_URL : process.env.BACKEND_URL;
@@ -11,7 +12,7 @@ export const config = {
   buildCommand: 'npm run build',
   outputDirectory: 'dist',
   rewrites: [
-    { source: '/api/:path*', destination: `${value.replace(/\/$/, '')}/api/:path*` },
+    routes.rewrite('/api/:path*', `${deploymentEnv(variable)}/api/:path*`),
     { source: '/(.*)', destination: '/index.html' },
   ],
   headers: [
