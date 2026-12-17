@@ -1,0 +1,9 @@
+# Backend review fixes
+
+Continue the authorized HnV implementation. Read docs/reviews/CLAUDE_BACKEND_REVIEW.md (UTF-8) and fix BR-01 through BR-07 in implementation/backend. You own backend source, backend tests, backend README and docs/reviews/BACKEND_REVIEW_FIXES.md only. Do not edit C:\hnvWeb, frontend, git branches, .env, or running preview data/processes. The coordinator will sync your results.
+
+Required: reject blank replacement passwords without changing credentials/sessions; make account matching and limiter semantics consistent even with case-insensitive DB collation (exact canonical ID matching is acceptable); map retryable locking failures separately from VERSION_CONFLICT; map invalid HTTP methods/media types/multipart to appropriate client errors and retain Allow/413 behavior. Bound authentication bucket growth and expire old non-mutex rows. Reduce image decode memory risk with a pixel budget and bounded concurrent processing before decoding, returning a clear API error. For storage cleanup remove external network I/O from long DB transactions using safe short claim/complete transactions; preserve orphan prevention, concurrent upload completion correctness, durable retry and idempotence. If a low issue requires disproportionate change, state concrete reason and residual limitation rather than making an unsafe rewrite.
+
+Add meaningful focused regressions for changed behavior, run the appropriate backend tests and bootJar once after changes. Do not touch real MySQL/S3/Docker/Vercel or infer credentials. Use existing Java21 and Gradle cache; previous staging Korean-path encoding workaround was command-local -Dorg.gradle.jvmargs=-Dfile.encoding=COMPAT if needed. Report exact outcomes and limits, and any API change the frontend needs. Preserve auth/CSRF/forced password change/privacy/version/media invariants. No commits or uploads.
+
+Placement: this machine (local), the user named it.

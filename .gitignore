@@ -1,0 +1,15 @@
+.idea/
+.vscode/
+.claude/
+.env
+.env.*
+!.env.example
+!**/.env.example
+node_modules/
+dist/
+.vercel/
+.gradle/
+build/
+uploads/
+*.log
+.DS_Store

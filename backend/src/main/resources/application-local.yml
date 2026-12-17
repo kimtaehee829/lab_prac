@@ -1,0 +1,14 @@
+spring:
+  config:
+    import: optional:file:../.env[.properties]
+server:
+  address: 127.0.0.1
+  servlet:
+    session:
+      cookie:
+        name: HNVSESSION
+        secure: false
+hnv:
+  storage:
+    directory: ./var/media
+    public-url: http://localhost:8080/media
