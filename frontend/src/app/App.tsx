@@ -2,7 +2,6 @@ import { lazy, Suspense, useState } from 'react'
 import { createBrowserRouter, createRoutesFromElements, Outlet, Route, RouterProvider, useLocation } from 'react-router-dom'
 import { AdminGuard, AuthProvider, Login, PasswordChange } from '../features/auth/Auth'
 import { AdminLayout, AdminNotFound, ContentList, Dashboard } from '../pages/admin/AdminPages'
-import { MediaManager } from '../pages/admin/MediaManager'
 import { Home, MemberDetail, NewsDetail, NewsList, NotFound, People, PublicLayout, Research, ResearchDetail } from '../pages/public/PublicPages'
 
 // The text editor and drag-and-drop libraries are loaded only by administrators.
@@ -31,7 +30,7 @@ const routes = createRoutesFromElements(<Route errorElement={<RenderError />}>
       <Route index element={<Dashboard />} />
       <Route path="change-password" element={<PasswordChange />} />
       {(['news', 'members', 'themes'] as const).map(kind => <Route key={kind} path={kind}><Route index element={<ContentList key={kind} kind={kind} />} />{kind !== 'news' && <Route path="order" element={<OrderEditor key={kind} kind={kind} />} />}<Route path=":id" element={<ContentEditor key={kind} kind={kind} />} /></Route>)}
-      <Route path="site" element={<SiteEditor />} /><Route path="media" element={<MediaManager />} />
+      <Route path="site" element={<SiteEditor />} />
       <Route path="*" element={<AdminNotFound />} />
     </Route></Route></Route>
   </Route>

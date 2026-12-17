@@ -33,7 +33,7 @@ export function AdminLayout() {
   const mustChange = auth.user?.requiresPasswordChange
   return <><a className="skip-link" href="#admin-main">본문 바로가기</a>
     <header className="admin-header"><Brand korean /><span>콘텐츠 관리</span><a href="/" target="_blank" rel="noopener noreferrer">공개 사이트 ↗</a></header>
-    <div className="admin-layout"><aside className="admin-sidebar"><nav aria-label="관리 메뉴">{!mustChange && <><NavLink to="/admin" end>관리자 홈</NavLink><NavLink to="/admin/news">뉴스 관리</NavLink><NavLink to="/admin/members">연구원 관리</NavLink><NavLink to="/admin/themes">연구 테마</NavLink><NavLink to="/admin/site">메인 편집</NavLink><NavLink to="/admin/media">이미지 관리</NavLink></>}<NavLink to="/admin/change-password">비밀번호 변경</NavLink><button type="button" className="logout" onClick={() => void logout()}>로그아웃</button></nav></aside>
+    <div className="admin-layout"><aside className="admin-sidebar"><nav aria-label="관리 메뉴">{!mustChange && <><NavLink to="/admin" end>관리자 홈</NavLink><NavLink to="/admin/news">뉴스 관리</NavLink><NavLink to="/admin/members">연구원 관리</NavLink><NavLink to="/admin/themes">연구 테마</NavLink><NavLink to="/admin/site">메인 편집</NavLink></>}<NavLink to="/admin/change-password">비밀번호 변경</NavLink><button type="button" className="logout" onClick={() => void logout()}>로그아웃</button></nav></aside>
       <main id="admin-main" className="admin-main">{error && <p className="error" role="alert">{error}</p>}<Outlet /></main></div><LeaveGuard /></>
 }
 export function AdminNotFound() { return <section className="admin-section"><h1>페이지를 찾을 수 없습니다</h1><p className="muted">주소를 확인하거나 관리 메뉴에서 이동해 주세요.</p><Link className="button" to="/admin">관리자 홈으로</Link></section> }

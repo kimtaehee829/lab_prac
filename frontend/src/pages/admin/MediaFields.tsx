@@ -2,8 +2,6 @@ import type { Media } from '../../lib/types'
 import type { Field } from './content'
 import { Uploader } from './Uploader'
 
-/** The picture itself identifies an image; text is only a short name for assistive technology. */
-export const mediaName = (item: Media) => `${item.altText || '이미지'} #${item.id}${item.width ? ` (${item.width}×${item.height})` : ''}`
 const fallbackImages: Record<string, { src: string; text: string }> = {
   photoId: { src: '/images/member-placeholder.svg', text: '등록한 사진이 없어 기본 이미지가 표시됩니다.' },
   heroImageId: { src: '/images/lab-hero.svg', text: '등록한 이미지가 없어 기본 이미지가 표시됩니다.' },

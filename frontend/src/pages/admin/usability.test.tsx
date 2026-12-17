@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { act, fireEvent, screen, waitFor, within } from '@testing-library/react'
-import { afterEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, describe, expect, it } from 'vitest'
 import { button, closeApp, field, gate, news, openApp, page, problem, richText, settle, site, type Call, type Reply } from '../../test/app'
 afterEach(closeApp)
 const BODY = /^본문 \(/
@@ -49,11 +49,12 @@ describe('uploading inside editors', () => {
     await waitFor(() => expect(sent('PUT')[1]?.body).toMatchObject({ heroImageId: '9', heroImageAlt: '' }))
   })
 
-  it('manages images without any description form', async () => {
-    vi.spyOn(window, 'confirm').mockReturnValue(true)
-    const { user, sent } = openApp('/admin/media', call => call.method === 'DELETE' ? { status: 204 } : call.path.startsWith('/admin/media') ? { body: page([media('1'), { ...media('2'), inUse: true }]) } : undefined)
-    await user.click(await screen.findByRole('button', { name: /#1 .*삭제/ })); await waitFor(() => expect(sent('DELETE')[0]?.path).toBe('/admin/media/1?version=0'))
-    expect(button(/#2 .*삭제/).disabled).toBe(true); expect(screen.queryByRole('textbox')).toBeNull(); expect(document.body.textContent).not.toContain('설명 없는')
+  it('does not expose media management even through its former URL', async () => {
+    const { calls } = openApp('/admin/media', () => undefined)
+    expect(await screen.findByRole('heading', { name: '페이지를 찾을 수 없습니다' })).toBeTruthy()
+    expect(screen.queryByRole('link', { name: '이미지 관리' })).toBeNull()
+    expect(screen.queryByLabelText('이미지 올리기')).toBeNull()
+    expect(calls.some(call => call.path.startsWith('/admin/media'))).toBe(false)
   })
 })
 
