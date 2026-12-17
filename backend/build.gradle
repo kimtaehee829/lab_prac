@@ -18,6 +18,8 @@ repositories {
 }
 
 dependencies {
+	implementation 'org.apache.poi:poi:6.0.1'
+	implementation 'org.apache.pdfbox:pdfbox:3.0.8'
 	implementation 'org.jsoup:jsoup:1.22.1'
 	implementation 'org.commonmark:commonmark:0.24.0'
 	compileOnly 'org.projectlombok:lombok'

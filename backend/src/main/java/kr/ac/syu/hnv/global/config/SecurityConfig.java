@@ -80,6 +80,7 @@ public class SecurityConfig {
                         .csrfTokenRequestHandler(csrfHandler))
                 .authorizeHttpRequests(requests -> requests
                         .requestMatchers(HttpMethod.GET, "/api/v1/public/**", "/api/v1/auth/csrf", "/media/**").permitAll()
+                        .requestMatchers(HttpMethod.HEAD, "/api/v1/public/attachments/*/download").permitAll()
                         .requestMatchers(HttpMethod.POST, "/api/v1/auth/login").permitAll()
                         .requestMatchers("/api/v1/auth/me", "/api/v1/auth/password", "/api/v1/auth/logout").authenticated()
                         .requestMatchers("/api/v1/admin/**").hasRole("ADMIN")

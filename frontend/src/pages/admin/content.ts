@@ -1,4 +1,4 @@
-import { categories, categoriesKo, currentMonth, isMonth, rolesKo, type Status } from '../../lib/types'
+import { categories, categoriesKo, currentMonth, isMonth, rolesKo, type Attachment, type Status } from '../../lib/types'
 import type { FieldError } from '../../lib/api'
 import { isBlankHtml, markdownToHtml, textOf } from '../../lib/richText'
 
@@ -10,13 +10,15 @@ export type Kind = 'news' | 'members' | 'themes'
 export type PickerType = 'members' | 'themes' | 'news'
 export type Field = {
   key: string; label: string; required?: boolean; max?: number; maxItems?: number; options?: [string, string][]
-  type?: 'text' | 'textarea' | 'rich' | 'hidden' | 'select' | 'checkbox' | 'month' | 'email' | 'url' | 'csv' | 'media' | PickerType
+  type?: 'text' | 'textarea' | 'rich' | 'hidden' | 'select' | 'checkbox' | 'month' | 'email' | 'url' | 'csv' | 'media' | 'files' | PickerType
   /** Only items that are currently public may be linked. */
   publicOnly?: boolean
   /** Rich text only: the `hidden` field holding Markdown written before rich text existed. A `null` value means it is still unedited. */
   legacyKey?: string
   /** Rich text only: the `hidden` list of managed images, kept in the order they appear in the text. */
   imagesKey?: string
+  /** Rich text only: the `files` field its file button adds to. */
+  filesKey?: string
   hint?: string
   /** A `hidden` field that holds a list of IDs. */
   list?: boolean
@@ -32,12 +34,13 @@ export const fields: Record<Kind, Field[]> = {
     { key: 'summary', label: '요약 (공개용 영어) · 공개 시 필수', type: 'textarea', max: 300 },
     { key: 'issueMonth', label: '발행 월 (YYYY-MM)', type: 'month', required: true },
     { key: 'category', label: '분류', type: 'select', options: categories.map(value => [value, categoriesKo[value]]) },
-    { key: 'bodyHtml', label: '본문 (공개용 영어) · 공개 시 필수', type: 'rich', max: 50000, maxHtml: 200000, legacyKey: 'bodyMarkdown', imagesKey: 'bodyImageIds' },
+    { key: 'bodyHtml', label: '본문 (공개용 영어) · 공개 시 필수', type: 'rich', max: 50000, maxHtml: 200000, legacyKey: 'bodyMarkdown', imagesKey: 'bodyImageIds', filesKey: 'attachmentIds' },
     { key: 'bodyMarkdown', label: '이전 본문', type: 'hidden' },
     { key: 'coverImageId', label: '대표 이미지', type: 'media' },
     { key: 'bodyImageIds', label: '본문 이미지', type: 'hidden', list: true, maxItems: 20 },
     { key: 'memberIds', label: '관련 연구원', type: 'members' },
     { key: 'themeIds', label: '관련 연구 테마', type: 'themes', maxItems: 20 },
+    { key: 'attachmentIds', label: '첨부 파일', type: 'files' },
   ],
   members: [
     { key: 'nameKo', label: '한글 이름', required: true, max: 100 },
@@ -57,11 +60,12 @@ export const fields: Record<Kind, Field[]> = {
   themes: [
     { key: 'title', label: '제목 (공개용 영어)', required: true, max: 100 },
     { key: 'summary', label: '한 줄 설명 (공개용 영어) · 공개 시 필수', type: 'textarea', max: 300 },
-    { key: 'descriptionHtml', label: '상세 소개 (공개용 영어) · 공개 시 필수', type: 'rich', max: 20000, maxHtml: 80000, legacyKey: 'descriptionMarkdown' },
+    { key: 'descriptionHtml', label: '상세 소개 (공개용 영어) · 공개 시 필수', type: 'rich', max: 20000, maxHtml: 80000, legacyKey: 'descriptionMarkdown', filesKey: 'attachmentIds' },
     { key: 'descriptionMarkdown', label: '이전 상세 소개', type: 'hidden' },
     { key: 'imageId', label: '대표 이미지', type: 'media' },
     { key: 'memberIds', label: '참여 연구원', type: 'members' },
     { key: 'isVisible', label: 'Research 목록과 상세 페이지에 공개', type: 'checkbox', hint: '끄면 방문자에게 보이지 않고 관리자 화면에만 남습니다. 저장해야 반영됩니다.' },
+    { key: 'attachmentIds', label: '첨부 파일', type: 'files' },
   ],
 }
 export const siteFields: Field[] = [
@@ -80,15 +84,17 @@ const publicRequired: Record<Kind, Record<string, string>> = {
   themes: { summary: '공개하려면 한 줄 설명을 입력해 주세요.', descriptionHtml: '공개하려면 상세 소개를 입력해 주세요.' },
 }
 const isList = (field: Field) => !!field.list || ['members', 'themes', 'news'].includes(field.type || '')
-const emptyValue = (field: Field): Value => isList(field) ? [] : field.type === 'checkbox' ? false : field.type === 'media' ? null : ''
+const emptyValue = (field: Field): Value => isList(field) ? [] : field.type === 'checkbox' ? false : field.type === 'media' || field.type === 'files' ? null : ''
 
 export function defaults(kind: Kind): Values {
   const initial: Values = { issueMonth: currentMonth(), category: 'RESEARCH', role: 'MS', membershipStatus: 'CURRENT' }
   return Object.fromEntries(fields[kind].map(field => [field.key, initial[field.key] ?? emptyValue(field)]))
 }
+const idsOf = (value: unknown) => Array.isArray(value) ? value.map(item => typeof item === 'string' ? item : (item as Attachment).id) : undefined
 /** Maps a server object to form values. A field missing from the response keeps its `fallback`. */
 export function toValues(definitions: Field[], row: Record<string, unknown>, fallback: Values): Values {
   return Object.fromEntries(definitions.map(field => {
+    if (field.type === 'files') return [field.key, idsOf(row[field.key]) ?? idsOf(row.attachments) ?? fallback[field.key] ?? null]
     const value = row[field.key]
     if (field.legacyKey) {
       const html = value === undefined ? fallback[field.key] : value; const legacy = row[field.legacyKey] ?? fallback[field.legacyKey]
@@ -102,7 +108,8 @@ export function toValues(definitions: Field[], row: Record<string, unknown>, fal
 }
 const keywords = (value: Value) => String(value || '').split(',').map(item => item.trim()).filter(Boolean)
 export function toPayload(definitions: Field[], values: Values): Record<string, unknown> {
-  return Object.fromEntries(definitions.map(field => {
+  // `null` files: the server did not list any and none were chosen. Leaving them out keeps whatever is stored.
+  return Object.fromEntries(definitions.filter(field => field.type !== 'files' || values[field.key] !== null).map(field => {
     const value = values[field.key]
     if (field.type === 'csv') return [field.key, keywords(value)]
     if (field.legacyKey) return [field.key, value || null]

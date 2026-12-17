@@ -21,12 +21,9 @@
 .rich-toolbar{display:flex;flex-wrap:wrap;gap:2px;padding:6px;border-bottom:1px solid var(--line);background:var(--wash)}
 .rich-toolbar button{min-width:36px;height:36px;padding:0 8px;display:inline-flex;align-items:center;justify-content:center;border:1px solid transparent;border-radius:3px;background:none;color:var(--ink);font-size:.85rem;outline-offset:0}
 .rich-toolbar button:hover{background:#dfe5f0}
-.rich-toolbar button[aria-pressed=true],.rich-toolbar button[aria-expanded=true]{background:var(--accent-soft);border-color:var(--accent);color:var(--accent)}
+.rich-toolbar button[aria-pressed=true]{background:var(--accent-soft);border-color:var(--accent);color:var(--accent)}
 .rich-toolbar button[aria-disabled=true]{opacity:.4;cursor:default}
 .rich-toolbar .group-start{margin-left:8px}
-.link-panel{display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:8px;border-bottom:1px solid var(--line)}
-.link-panel input{flex:1 1 220px;width:auto}
-.link-panel p{flex-basis:100%;margin:0}
 .rich-help{display:flex;flex-wrap:wrap;justify-content:space-between;gap:4px 16px;margin-top:6px}
 .rich-help .field-error{margin:0}
 .conflict .conflict-rich{white-space:normal}
@@ -110,3 +107,11 @@
 .member-group{margin-top:44px}
 .member-group .admin-list{margin-top:12px}
 .member-group .pagination{margin-top:20px}
+
+/* Documents */
+.file-list small{display:block}
+.file-list a{text-decoration:underline}
+.attachments ul{list-style:none;margin:0;padding:0}
+.attachments li{border-bottom:1px solid var(--line)}
+.attachments a{display:flex;flex-wrap:wrap;gap:2px 14px;align-items:baseline;padding:12px 0;overflow-wrap:anywhere}
+.attachments bdi{color:var(--accent);min-width:0}

@@ -1,6 +1,7 @@
 package kr.ac.syu.hnv.domain.news.service;
 
 import kr.ac.syu.hnv.domain.admin.service.AdminAccountService;
+import kr.ac.syu.hnv.domain.attachment.entity.Attachment;
 import kr.ac.syu.hnv.domain.media.entity.Media;
 import kr.ac.syu.hnv.domain.member.entity.Member;
 import kr.ac.syu.hnv.domain.news.dto.AdminNewsDetailResponse;
@@ -91,15 +92,20 @@ public class NewsService {
         Versions.requireAbsentOnCreate(request.version());
         issueMonthValidator.validate(request.issueMonth());
         NewsReferences references = findReferences(request);
-        return finish(newsRepository.save(
-                News.create(request, references, adminAccountService.requireCurrent(principal), clock.instant())));
+        List<Attachment> attachments = contentFinder.references(Attachment.class, request.attachmentIds());
+        News news = News.create(request, references, adminAccountService.requireCurrent(principal), clock.instant());
+        news.replaceAttachments(attachments);
+        return finish(newsRepository.save(news));
     }
 
     public AdminNewsDetailResponse update(String id, NewsRequest request, AdminPrincipal principal) {
         News news = contentFinder.findForUpdate(News.class, id);
         news.requireVersion(request.version());
         issueMonthValidator.validate(request.issueMonth());
-        news.update(request, findReferences(request), adminAccountService.requireCurrent(principal));
+        NewsReferences references = findReferences(request);
+        List<Attachment> attachments = request.attachmentIds() == null ? null : contentFinder.references(Attachment.class, request.attachmentIds());
+        news.update(request, references, adminAccountService.requireCurrent(principal));
+        if (attachments != null) news.replaceAttachments(attachments);
         return finish(news);
     }
 

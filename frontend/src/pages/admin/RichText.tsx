@@ -16,13 +16,6 @@ const baseExtensions = [
   }),
   TextAlign.configure({ types: ['heading', 'paragraph'], alignments: ['left', 'center', 'right'] }),
 ]
-/** Accepts what people usually paste: full addresses, bare domains and email addresses. */
-function linkFrom(text: string): string | undefined {
-  const value = text.trim()
-  const href = /^[^\s@/:]+@[^\s@/]+\.[^\s@/]+$/.test(value) ? 'mailto:' + value : /^[a-z][a-z\d+.-]*:/i.test(value) && !/^[^/]+\.[^/]+:\d/.test(value) ? value : 'https://' + value
-  if (!isSafeLink(href) || !URL.canParse(href)) return
-  return href.startsWith('mailto:') || new URL(href).hostname.includes('.') ? href : undefined
-}
 const sourceOf = (value: string | null, legacy: string, ids: string[], media: Media[]) => withAttachments(editorHtml(value ?? markdownToHtml(legacy), media), ids, media)
 const noImages: { ids: string[]; media: Media[] } = { ids: [], media: [] }
 
@@ -33,9 +26,12 @@ type Props = {
   invalid?: boolean; errorId?: string; onChange: (value: string | null) => void
   /** Present when uploaded images may be placed in the text. `ids` follows their order in the document. */
   images?: { ids: string[]; max: number; media: Media[]; add: (media: Media) => void; onChange: (ids: string[]) => void; onPending: (count: number) => void }
+  /** Opens the file picker of the attachment list at the end of the form. Nothing is inserted in the text. */
+  attach?: AttachFile
 }
+type AttachFile = { blocked: boolean; note?: string; open: () => void }
 const signature = (value: string | null, ids: string[]) => JSON.stringify([value, ids])
-export function RichText({ label, value, legacy, max, disabled = false, invalid = false, errorId, onChange, images }: Props) {
+export function RichText({ label, value, legacy, max, disabled = false, invalid = false, errorId, onChange, images, attach }: Props) {
   const labelId = useId(); const { ids, media } = images ?? noImages; const idKey = ids.join()
   // `origin` pairs the stored value with how the editor writes it: undoing every change is not an edit.
   const origin = useRef<{ editor: Editor; value: string | null; ids: string[]; html: string }>(undefined); const emitted = useRef<string>(undefined)
@@ -81,23 +77,22 @@ export function RichText({ label, value, legacy, max, disabled = false, invalid 
     <span className="rich-label" id={labelId} onClick={() => editor.commands.focus()}>{label}</span>
     {converts && <p className="notice">이전 방식으로 작성한 글입니다. 여기서 수정하면 코드·구분선·이미지 주소·HTML 태그는 일반 글자나 링크로, 큰 제목은 가장 가까운 제목 크기로 바뀝니다. 수정하지 않으면 지금 모습 그대로 유지됩니다.</p>}
     {attached > 0 && <p className="notice">본문과 따로 첨부했던 이미지 {attached}개를 글 끝에 표시했습니다. 본문을 수정해 저장하면 이 위치에 들어가며, 잘라내기·붙여넣기나 끌기로 옮길 수 있습니다.</p>}
-    <div className="rich-box" data-disabled={disabled || undefined}><Toolbar editor={editor} label={label} disabled={disabled} insertImage={images && { blocked: uploads.blocked, busy: uploads.busy, open: () => file.current?.click() }} />
+    <div className="rich-box" data-disabled={disabled || undefined}><Toolbar editor={editor} label={label} disabled={disabled} attach={attach} insertImage={images && { blocked: uploads.blocked, busy: uploads.busy, open: () => file.current?.click() }} />
       {images && <FileInput ref={file} label="본문에 넣을 이미지 파일" multiple disabled={disabled || uploads.blocked} choose={uploads.choose} hidden />}<UploadList uploads={uploads} /><EditorContent editor={editor} />{images && !disabled && <ImagePanel editor={editor} />}</div>
-    <small className="rich-help"><span>Enter: 새 문단 · Shift+Enter: 줄바꿈{images && ` · 이미지 ${ids.length}/${images.max}개 (눌러서 크기 조절, Delete로 삭제)`}</span>{max && <span className={length > max ? 'field-error' : undefined}>{length.toLocaleString('ko-KR')} / {max.toLocaleString('ko-KR')}자</span>}</small>
+    <small className="rich-help"><span>Enter: 새 문단 · Shift+Enter: 줄바꿈{images && ` · 이미지 ${ids.length}/${images.max}개 (눌러서 크기 조절, Delete로 삭제)`}</span>{attach?.note && <span role="status">{attach.note}</span>}{max && <span className={length > max ? 'field-error' : undefined}>{length.toLocaleString('ko-KR')} / {max.toLocaleString('ko-KR')}자</span>}</small>
   </div>
 }
 
 const Icon = ({ path }: { path: string }) => <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d={path} /></svg>
-type Tool = { name: string; icon: ReactNode; run: () => void; pressed?: boolean; unavailable?: boolean; expanded?: boolean; startsGroup?: boolean }
+type Tool = { name: string; icon: ReactNode; run: () => void; pressed?: boolean; unavailable?: boolean; startsGroup?: boolean }
 type InsertImage = { blocked: boolean; busy: boolean; open: () => void }
-function Toolbar({ editor, label, disabled, insertImage }: { editor: Editor; label: string; disabled: boolean; insertImage?: InsertImage }) {
-  const [focusable, setFocusable] = useState(0); const [linking, setLinking] = useState(false); const buttons = useRef<(HTMLButtonElement | null)[]>([])
+function Toolbar({ editor, label, disabled, attach, insertImage }: { editor: Editor; label: string; disabled: boolean; attach?: AttachFile; insertImage?: InsertImage }) {
+  const [focusable, setFocusable] = useState(0); const buttons = useRef<(HTMLButtonElement | null)[]>([])
   const state = useEditorState({ editor, selector: ({ editor }) => ({
     undo: editor.can().undo(), redo: editor.can().redo(), h2: editor.isActive('heading', { level: 2 }), h3: editor.isActive('heading', { level: 3 }),
     bold: editor.isActive('bold'), italic: editor.isActive('italic'), underline: editor.isActive('underline'), strike: editor.isActive('strike'),
     center: editor.isActive({ textAlign: 'center' }), right: editor.isActive({ textAlign: 'right' }),
     bullet: editor.isActive('bulletList'), ordered: editor.isActive('orderedList'), quote: editor.isActive('blockquote'),
-    link: editor.isActive('link'), href: String(editor.getAttributes('link').href || ''),
   }) })
   const chain = () => editor.chain().focus()
   const align = (value: string) => () => { chain().setTextAlign(value).run() }
@@ -116,7 +111,7 @@ function Toolbar({ editor, label, disabled, insertImage }: { editor: Editor; lab
     { name: '글머리 기호 목록', icon: <Icon path="M9 6h11M9 12h11M9 18h11M4 6h.01M4 12h.01M4 18h.01" />, pressed: state.bullet, startsGroup: true, run: () => { chain().toggleBulletList().run() } },
     { name: '번호 목록', icon: <Icon path="M10 6h10M10 12h10M10 18h10M4 4h1v4M4 14h2l-2 4h2" />, pressed: state.ordered, run: () => { chain().toggleOrderedList().run() } },
     { name: '인용', icon: <Icon path="M5 5v14M10 8h10M10 12h10M10 16h6" />, pressed: state.quote, run: () => { chain().toggleBlockquote().run() } },
-    { name: '링크', icon: <Icon path="M10 14a4 4 0 0 0 6 0l3-3a4 4 0 0 0-6-6l-1 1M14 10a4 4 0 0 0-6 0l-3 3a4 4 0 0 0 6 6l1-1" />, pressed: state.link, expanded: linking, startsGroup: true, run: () => setLinking(!linking) },
+    ...(attach ? [{ name: '파일 첨부', icon: <Icon path="m20 11-8.5 8.5a5 5 0 0 1-7-7L13 4a3.3 3.3 0 0 1 4.7 4.7l-8.5 8.5a1.7 1.7 0 0 1-2.4-2.4L14.5 7" />, unavailable: attach.blocked, startsGroup: true, run: attach.open }] : []),
     ...(insertImage ? [{ name: '이미지 넣기', icon: <Icon path="M4 5h16v14H4zM4 16l5-5 4 4 3-3 4 4M15.5 9h.01" />, unavailable: insertImage.blocked, run: insertImage.open }] : []),
   ]
   function move(event: KeyboardEvent) {
@@ -125,10 +120,9 @@ function Toolbar({ editor, label, disabled, insertImage }: { editor: Editor; lab
     event.preventDefault(); buttons.current[(next + tools.length) % tools.length]?.focus()
   }
   // Pressing a button with a mouse or finger must not take the selection away from the text.
-  return <><div className="rich-toolbar" role="toolbar" aria-label={`${label} 서식`} onKeyDown={move} onMouseDown={event => event.preventDefault()}>{tools.map((tool, index) =>
-    <button key={tool.name} ref={element => { buttons.current[index] = element }} type="button" className={tool.startsGroup ? 'group-start' : undefined} title={tool.name} aria-label={tool.name} aria-pressed={tool.pressed} aria-expanded={tool.expanded}
+  return <div className="rich-toolbar" role="toolbar" aria-label={`${label} 서식`} onKeyDown={move} onMouseDown={event => event.preventDefault()}>{tools.map((tool, index) =>
+    <button key={tool.name} ref={element => { buttons.current[index] = element }} type="button" className={tool.startsGroup ? 'group-start' : undefined} title={tool.name} aria-label={tool.name} aria-pressed={tool.pressed}
       disabled={disabled} aria-disabled={tool.unavailable || undefined} tabIndex={index === focusable ? 0 : -1} onFocus={() => setFocusable(index)} onClick={() => { if (!tool.unavailable) tool.run() }}>{tool.icon}</button>)}</div>
-    {linking && !disabled && <LinkPanel editor={editor} current={state.href} close={() => setLinking(false)} />}</>
 }
 
 const sizes = [['작게', 240], ['보통', 480], ['크게', 800], ['원본', null]] as const
@@ -148,26 +142,4 @@ function ImageSize({ width, change }: { width: number | null; change: (width: nu
     {sizes.map(([name, size]) => <button key={name} type="button" className="button secondary compact" aria-pressed={width === size} onClick={() => { setTyped(undefined); change(size) }}>{name}</button>)}
     <label>너비<input type="text" inputMode="numeric" value={text} placeholder="원본" aria-label="이미지 너비(px)" aria-invalid={wrong || undefined} aria-describedby={wrong ? errorId : undefined} onChange={event => setTyped(event.target.value)} onBlur={apply} onKeyDown={event => { if (event.key === 'Enter') { event.preventDefault(); apply() } }} />px</label>
     {wrong && <p className="field-error" id={errorId} role="alert">{IMAGE_WIDTH.min}~{IMAGE_WIDTH.max} 사이의 숫자를 입력해 주세요.</p>}</div>
-}
-
-function LinkPanel({ editor, current, close }: { editor: Editor; current: string; close: () => void }) {
-  const [text, setText] = useState(current); const [error, setError] = useState(''); const errorId = useId()
-  const input = useRef<HTMLInputElement>(null); useEffect(() => { input.current?.focus() }, [])
-  const leave = () => { close(); editor.commands.focus() }
-  function apply() {
-    const href = linkFrom(text)
-    if (!href) { setError('https:// 주소 또는 이메일 주소를 입력해 주세요.'); return }
-    const chain = editor.chain().focus()
-    if (editor.state.selection.empty && !editor.isActive('link')) chain.insertContent({ type: 'text', text: text.trim(), marks: [{ type: 'link', attrs: { href } }] }).run()
-    else chain.extendMarkRange('link').setLink({ href }).run()
-    close()
-  }
-  // Not a <form>: it would be nested in the editor form.
-  return <div className="link-panel" role="group" aria-label="링크 편집" onKeyDown={event => { if (event.key === 'Escape') { event.preventDefault(); leave() } }}>
-    <input ref={input} type="text" inputMode="url" value={text} placeholder="https://" aria-label="링크 주소" aria-invalid={!!error || undefined} aria-describedby={error ? errorId : undefined}
-      onChange={event => { setText(event.target.value); setError('') }} onKeyDown={event => { if (event.key === 'Enter') { event.preventDefault(); apply() } }} />
-    <button type="button" className="button compact" onClick={apply}>적용</button>
-    {current && <button type="button" className="button secondary compact" onClick={() => { editor.chain().focus().extendMarkRange('link').unsetLink().run(); close() }}>링크 제거</button>}
-    <button type="button" className="button secondary compact" onClick={leave}>닫기</button>
-    {error && <p className="field-error" id={errorId} role="alert">{error}</p>}</div>
 }

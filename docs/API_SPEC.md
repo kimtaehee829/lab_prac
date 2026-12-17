@@ -1,5 +1,22 @@
 # HnV REST API 설계
 
+## 문서 파일 첨부 계약 (2026-12-18, 아래 계약보다 우선)
+
+| 메서드 | 경로 | 기능 |
+| --- | --- | --- |
+| POST | `/api/v1/admin/attachments` | multipart `file` 하나를 업로드하고 `201`과 첨부 정보를 반환 |
+| GET | `/api/v1/admin/attachments/{id}/download` | 관리자 내려받기. 로그인과 비밀번호 변경 완료 필요 |
+| GET | `/api/v1/public/attachments/{id}/download` | 방문자 내려받기. 공개된 글에 연결된 파일만 |
+
+- 첨부 정보는 `{id, fileName, sizeBytes, contentType, downloadUrl, version}`이다.
+- 파일당 20 MiB 이하. 형식: pdf, doc, docx, hwp, hwpx, xls, xlsx, csv, ppt, pptx, txt, odt, ods, odp. 서버가 확장자와 실제 파일 구조를 함께 확인한다. 크기 초과는 `413`, 형식 불일치는 `400`이다. 이미지 5 MiB 제한은 그대로다.
+- 뉴스·테마 입력에 선택 항목 `attachmentIds`(string[])를 추가한다. 순서대로 저장하며 중복·없는 ID는 `400`이다. PUT에서 생략하면 기존 연결을 유지하고 `[]`는 모두 해제한다. POST에서 생략하면 빈 목록이다.
+- 뉴스·테마 상세 응답에 `attachments` 배열을 추가한다. `downloadUrl`은 관리자 응답이면 관리자 주소, 공개 응답이면 공개 주소다. 목록 응답에는 넣지 않는다.
+- 공개 내려받기는 공개 뉴스나 공개 테마가 하나라도 그 파일을 쓸 때만 된다. 초안·숨김·삭제·미연결·없는 ID는 모두 `404`다. HEAD에도 같은 규칙을 적용한다.
+- 응답은 `Content-Disposition: attachment`, `X-Content-Type-Options: nosniff`, `Cache-Control: no-store`다. 저장소의 직접 주소는 노출하지 않는다.
+- 연결을 해제해도 파일은 지우지 않는다. 첨부 목록·삭제 API는 없다.
+- DB는 V4에서 `attachment`, `news_attachment`, `theme_attachment` 테이블을 추가한다. 근거: reviews/DOCUMENT_ATTACHMENTS_INTEGRATION.md
+
 ## 참여자·이미지 크기 최신 계약 (2026-12-18)
 
 뉴스·테마 memberIds의100명 제한을 제거한다. 기존 유효성·중복·비공개 노출·동시성 검사는 유지한다. 관리 이미지 img에 선택적 width 속성을 허용하며80~1600 정수픽셀만 저장한다. 생략하면 기본크기로 복귀하고 잘못된 값은400이다. height와 CSS는 저장하지 않으며 기존 관리미디어ID 검증과 정식URL 치환은 유지한다. DB 변경은 없다. 근거: reviews/ADMIN_POLISH_BACKEND.md.

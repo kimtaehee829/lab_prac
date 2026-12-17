@@ -105,7 +105,7 @@ public class GlobalExceptionHandler {
 
     @ExceptionHandler(MaxUploadSizeExceededException.class)
     public ResponseEntity<ProblemDetail> handleUploadSize(MaxUploadSizeExceededException e) {
-        return respond(ErrorCode.UPLOAD_TOO_LARGE, "The maximum image size is 5 MiB.");
+        return respond(ErrorCode.UPLOAD_TOO_LARGE, "The upload exceeds the permitted request size.");
     }
 
     /** 예외 문구, SQL, 접속 정보는 응답에 넣지 않는다. */

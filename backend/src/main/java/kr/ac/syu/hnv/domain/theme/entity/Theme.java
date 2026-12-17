@@ -1,6 +1,7 @@
 package kr.ac.syu.hnv.domain.theme.entity;
 
 import kr.ac.syu.hnv.domain.media.entity.Media;
+import kr.ac.syu.hnv.domain.attachment.entity.Attachment;
 import kr.ac.syu.hnv.domain.member.entity.Member;
 import kr.ac.syu.hnv.domain.theme.dto.ThemeRequest;
 import kr.ac.syu.hnv.global.common.BaseEntity;
@@ -56,6 +57,15 @@ public class Theme extends BaseEntity {
             joinColumns = @JoinColumn(name = "theme_id"), inverseJoinColumns = @JoinColumn(name = "member_id"))
     @OrderColumn(name = "position")
     private List<Member> members = new ArrayList<>();
+
+    @ManyToMany
+    @JoinTable(name = "theme_attachment", joinColumns = @JoinColumn(name = "theme_id"), inverseJoinColumns = @JoinColumn(name = "attachment_id"))
+    @OrderColumn(name = "position")
+    private List<Attachment> attachments = new ArrayList<>();
+
+    public void replaceAttachments(List<Attachment> next) {
+        attachments.clear(); attachments.addAll(next);
+    }
 
     private int sortOrder;
 

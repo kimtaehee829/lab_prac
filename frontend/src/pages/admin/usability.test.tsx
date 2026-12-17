@@ -22,7 +22,7 @@ describe('uploading inside editors', () => {
     expect(screen.getByAltText('기본 이미지 미리보기').getAttribute('src')).toBe('/images/member-placeholder.svg')
     expect(document.body.textContent).not.toMatch(/고정|대체 텍스트|출처|표시 순서|새 탭/)
     await user.upload(await field('프로필 사진 올리기'), png())
-    expect(await screen.findByRole('progressbar')).toBeTruthy(); expect(button('이미지 올리는 중…').disabled).toBe(true)
+    expect(await screen.findByRole('progressbar')).toBeTruthy(); expect(button('파일 올리는 중…').disabled).toBe(true)
     await act(async () => { slow.open(); await settle() })
     expect(screen.getByAltText('선택한 이미지 미리보기').getAttribute('src')).toBe('/media/50.png')
     expect((await field('한글 이름')).value).toBe('회원4!')
@@ -89,12 +89,10 @@ describe('rich text', () => {
     expect(editor.getHTML()).toBe('<p>One</p><p>Two<br>Three</p>'); expect(location.pathname).toBe('/admin/news/12')
   })
 
-  it('adds only safe links and keeps the selection while the address is typed', async () => {
-    const { user } = openApp('/admin/news/12', newsServer({ bodyMarkdown: 'Our lab' })); await field(/^제목/); const editor = richText(BODY)
-    act(() => { editor.commands.setTextSelection({ from: 5, to: 8 }) }); await user.click(button('링크'))
-    const address = await field('링크 주소'); await user.type(address, 'javascript:alert(1){Enter}'); expect((await screen.findByRole('alert')).textContent).toContain('https://'); expect(editor.getHTML()).not.toContain('<a')
-    await user.clear(address); await user.type(address, 'example.com{Enter}')
-    expect(editor.getHTML()).toBe('<p>Our <a href="https://example.com">lab</a></p>'); expect(screen.queryByLabelText('링크 주소')).toBeNull()
+  it('keeps links already in the text readable and editable without an address panel', async () => {
+    const { user, sent } = openApp('/admin/news/12', newsServer({ bodyHtml: '<p>Our <a href="https://example.com">lab</a></p>' })); await field(/^제목/); const editor = richText(BODY)
+    expect(screen.queryByRole('button', { name: '링크' })).toBeNull(); act(() => { editor.commands.insertContentAt(6, 'a') }); await user.click(button('저장'))
+    await waitFor(() => expect(sent('PUT')[0]?.body?.bodyHtml).toBe('<p>Our <a href="https://example.com">laab</a></p>'))
   })
 
   it('moves through the toolbar with arrow keys and stops editing while saving', async () => {

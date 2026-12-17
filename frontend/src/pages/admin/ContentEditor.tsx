@@ -88,7 +88,7 @@ function EditorForm({ kind, row, messages, onCreated }: { kind: Kind; row?: Row;
       <fieldset className="form-lock" disabled={busy} aria-busy={busy}><Fields definitions={definitions} values={values} set={editor.set} errors={editor.errors} catalog={catalog} disabled={busy} setPending={editor.setPending} /></fieldset>
       {editor.error && <p className="error" role="alert">{editor.error}</p>}{editor.success && <p className="success" role="status">{editor.success}</p>}
       {editor.conflict && row && <ConflictPanel path={path} definitions={definitions} values={values} onReplace={latest => { adopt(latest); editor.replace(latest) }} onKeep={latest => { adopt(latest); editor.rebase(latest) }} />}
-      <div className="form-actions"><button className="button" disabled={locked}>{busy ? '저장 중…' : editor.uploading ? '이미지 올리는 중…' : '저장'}</button>
+      <div className="form-actions"><button className="button" disabled={locked}>{busy ? '저장 중…' : editor.uploading ? '파일 올리는 중…' : '저장'}</button>
         {kind === 'news' && (status === 'PUBLISHED' ? <button className="button secondary" value="HIDDEN" disabled={locked}>숨기고 저장</button> : <button className="button secondary" value="PUBLISHED" disabled={locked}>저장하고 공개</button>)}
         <Link className="button secondary" to={'/admin/' + kind}>목록</Link>{editor.dirty && <small>저장하지 않은 변경이 있습니다.</small>}</div>
     </form></section>

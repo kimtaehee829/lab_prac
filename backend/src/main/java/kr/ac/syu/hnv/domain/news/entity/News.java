@@ -1,6 +1,7 @@
 package kr.ac.syu.hnv.domain.news.entity;
 
 import kr.ac.syu.hnv.domain.admin.entity.AdminAccount;
+import kr.ac.syu.hnv.domain.attachment.entity.Attachment;
 import kr.ac.syu.hnv.domain.media.entity.Media;
 import kr.ac.syu.hnv.domain.member.entity.Member;
 import kr.ac.syu.hnv.domain.news.dto.NewsRequest;
@@ -88,6 +89,13 @@ public class News extends BaseEntity {
             joinColumns = @JoinColumn(name = "news_id"), inverseJoinColumns = @JoinColumn(name = "theme_id"))
     @OrderColumn(name = "position")
     private List<Theme> themes = new ArrayList<>();
+
+    @ManyToMany
+    @JoinTable(name = "news_attachment", joinColumns = @JoinColumn(name = "news_id"), inverseJoinColumns = @JoinColumn(name = "attachment_id"))
+    @OrderColumn(name = "position")
+    private List<Attachment> attachments = new ArrayList<>();
+
+    public void replaceAttachments(List<Attachment> next) { replace(attachments, next); }
 
     @ManyToOne(fetch = FetchType.LAZY)
     private AdminAccount createdBy;
