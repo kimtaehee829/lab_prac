@@ -1,3 +1,5 @@
+> 최신 갱신 (2026-12-18): 사이트 사진 적용 완료 — 구성원 20명·뉴스 15개·연구 5개. **사용자 지시에 따라 Figma의 프로필·참여자 사진은 모두 기본 실루엣으로 유지합니다.** PC·모바일 각각 기본 프로필 20개를 검증했고 뉴스 카드 사진 14곳을 갱신했습니다. 새 카드의 프로토타입 링크 전체 재연결은 수행하지 않았습니다. [사진 적용 기록](reviews/CONTENT_IMAGE_COMPLETION.md)이 이전 이미지 대기 기록보다 우선합니다.
+
 # HnV 와이어프레임 전달
 
 제작일: 2026-12-17 · 편집 가능한 회색조 초안 · 이후 사용자 승인으로 앱 개발 시작
@@ -22,7 +24,7 @@
 | 공개 PC | [메인](https://www.figma.com/design/4ERukp34Fii6MuE5xIDAxg?node-id=5-2), [뉴스 목록](https://www.figma.com/design/4ERukp34Fii6MuE5xIDAxg?node-id=5-187), [People](https://www.figma.com/design/4ERukp34Fii6MuE5xIDAxg?node-id=5-267), [연구 테마](https://www.figma.com/design/4ERukp34Fii6MuE5xIDAxg?node-id=5-396) |
 | 관리자 인증 | [로그인](https://www.figma.com/design/4ERukp34Fii6MuE5xIDAxg?node-id=6-2), [필수 비밀번호 변경](https://www.figma.com/design/4ERukp34Fii6MuE5xIDAxg?node-id=6-28), [재로그인](https://www.figma.com/design/4ERukp34Fii6MuE5xIDAxg?node-id=6-58) |
 | 콘텐츠 관리 | [관리자 홈](https://www.figma.com/design/4ERukp34Fii6MuE5xIDAxg?node-id=6-82), [뉴스 관리](https://www.figma.com/design/4ERukp34Fii6MuE5xIDAxg?node-id=6-251), [숨김 글 편집](https://www.figma.com/design/4ERukp34Fii6MuE5xIDAxg?node-id=9-397), [연구원 편집](https://www.figma.com/design/4ERukp34Fii6MuE5xIDAxg?node-id=6-448) |
-| 메인·이미지 관리 | [메인 편집](https://www.figma.com/design/4ERukp34Fii6MuE5xIDAxg?node-id=6-734), [메인 미리보기](https://www.figma.com/design/4ERukp34Fii6MuE5xIDAxg?node-id=9-470), [이미지 관리](https://www.figma.com/design/4ERukp34Fii6MuE5xIDAxg?node-id=6-802) |
+| 메인·이미지 관리 | [메인 편집](https://www.figma.com/design/4ERukp34Fii6MuE5xIDAxg?node-id=6-734), [메인 미리보기](https://www.figma.com/design/4ERukp34Fii6MuE5xIDAxg?node-id=9-470), [연구원 순서 변경](https://www.figma.com/design/4ERukp34Fii6MuE5xIDAxg?node-id=6-802) |
 | 모바일 | [메인](https://www.figma.com/design/4ERukp34Fii6MuE5xIDAxg?node-id=8-2), [People](https://www.figma.com/design/4ERukp34Fii6MuE5xIDAxg?node-id=8-162), [관리자 뉴스 편집](https://www.figma.com/design/4ERukp34Fii6MuE5xIDAxg?node-id=8-217) |
 
 ## 디자이너 수정 방법

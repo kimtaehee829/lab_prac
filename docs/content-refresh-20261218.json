@@ -1,0 +1,499 @@
+{
+  "note": "User-requested illustrative editorial content. Fictional members except existing Taehee Kim; do not invent credentials, papers, awards, actual affiliations, contact details or verified events. Keep fiction status in handoff, no practice labels in product copy.",
+  "year": 2026,
+  "site": {
+    "headline": "Understanding people and the visual world.",
+    "introduction": "HnV — Human and Vision Lab at Sahmyook University studies computer vision and deep learning. We explore how machines perceive complex environments, understand human activity, and learn visual representations that are useful, efficient, and reliable."
+  },
+  "themes": [
+    {
+      "key": "visual-recognition",
+      "title": "Visual Recognition & Scene Understanding",
+      "summary": "Learning to interpret objects, relationships, and context in complex visual environments.",
+      "paragraphs": [
+        "We study how visual models represent the structure of a scene, from individual objects to the relationships between them. Our interests include object detection, semantic segmentation, and recognition under changing lighting, viewpoints, and backgrounds.",
+        "Our work connects careful dataset design with representation learning and interpretable evaluation. We examine where models fail and develop methods that retain useful visual information in real-world conditions."
+      ]
+    },
+    {
+      "key": "human-centered-vision",
+      "title": "Human-Centered Vision",
+      "summary": "Understanding human actions and interactions through visual learning.",
+      "paragraphs": [
+        "We investigate visual representations of human motion, activity, and interaction. Research questions span pose estimation, temporal reasoning, and activity understanding from images and video.",
+        "We emphasize meaningful evaluation across different people and environments. Privacy-aware data handling and the limits of automated interpretation inform how we formulate and assess each task."
+      ]
+    },
+    {
+      "key": "multimodal-learning",
+      "title": "Multimodal Learning & Vision–Language Models",
+      "summary": "Connecting visual observations with language and structured knowledge.",
+      "paragraphs": [
+        "Our research explores how images, video, and language can support one another. We examine image–text alignment, visual question answering, and grounded descriptions that remain connected to visual evidence.",
+        "We study both the capabilities and limitations of multimodal representations, with particular attention to ambiguous scenes, compositional reasoning, and evaluation that distinguishes recognition from memorization."
+      ]
+    },
+    {
+      "key": "reliable-efficient-ai",
+      "title": "Reliable & Efficient Deep Learning",
+      "summary": "Building visual models that remain useful under uncertainty and resource constraints.",
+      "paragraphs": [
+        "We study robustness, uncertainty, and efficiency as connected challenges in visual learning. Topics include distribution shift, calibration, compact architectures, and inference under limited computational budgets.",
+        "We evaluate accuracy alongside latency, memory use, and failure behavior. This approach helps identify when a model can be trusted and how it can be adapted to practical deployment settings."
+      ]
+    },
+    {
+      "key": "data-centric-vision",
+      "title": "Data-Centric & Self-Supervised Vision",
+      "summary": "Learning transferable representations from carefully designed data and limited supervision.",
+      "paragraphs": [
+        "We investigate how data quality, supervision, and training objectives shape visual representations. Our interests include self-supervised learning, few-shot adaptation, and systematic analysis of annotation quality.",
+        "We develop reproducible data workflows and examine how representations transfer between tasks and domains. Understanding the role of the data is central to building models that generalize beyond a single benchmark."
+      ]
+    }
+  ],
+  "members": [
+    {
+      "key": "jiwon-han",
+      "nameKo": "한지원",
+      "nameEn": "Jiwon Han",
+      "role": "PROFESSOR",
+      "researchKeywords": [
+        "Visual learning",
+        "human-centered AI"
+      ],
+      "bio": "My research focuses on computer vision and deep learning, with an emphasis on visual representations that support human understanding. I am interested in connecting fundamental learning questions with careful evaluation and reproducible research.",
+      "preserveExisting": false,
+      "membershipStatus": "CURRENT"
+    },
+    {
+      "key": "seoyeon-park",
+      "nameKo": "박서연",
+      "nameEn": "Seoyeon Park",
+      "role": "POSTDOC",
+      "researchKeywords": [
+        "Robustness",
+        "representation learning"
+      ],
+      "bio": "My research interests include robustness, representation learning. At HnV Lab, I explore how visual models learn from data and how their behavior can be evaluated through reproducible experiments.",
+      "preserveExisting": false,
+      "membershipStatus": "CURRENT"
+    },
+    {
+      "key": "minjun-lee",
+      "nameKo": "이민준",
+      "nameEn": "Minjun Lee",
+      "role": "PHD",
+      "researchKeywords": [
+        "Scene understanding",
+        "segmentation"
+      ],
+      "bio": "My research interests include scene understanding, segmentation. At HnV Lab, I explore how visual models learn from data and how their behavior can be evaluated through reproducible experiments.",
+      "preserveExisting": false,
+      "membershipStatus": "CURRENT"
+    },
+    {
+      "key": "harin-kim",
+      "nameKo": "김하린",
+      "nameEn": "Harin Kim",
+      "role": "PHD",
+      "researchKeywords": [
+        "Vision–language learning",
+        "grounding"
+      ],
+      "bio": "My research interests include vision–language learning, grounding. At HnV Lab, I explore how visual models learn from data and how their behavior can be evaluated through reproducible experiments.",
+      "preserveExisting": false,
+      "membershipStatus": "CURRENT"
+    },
+    {
+      "key": "yujin-jung",
+      "nameKo": "정유진",
+      "nameEn": "Yujin Jung",
+      "role": "PHD",
+      "researchKeywords": [
+        "Human activity",
+        "temporal reasoning"
+      ],
+      "bio": "My research interests include human activity, temporal reasoning. At HnV Lab, I explore how visual models learn from data and how their behavior can be evaluated through reproducible experiments.",
+      "preserveExisting": false,
+      "membershipStatus": "CURRENT"
+    },
+    {
+      "key": "doyun-choi",
+      "nameKo": "최도윤",
+      "nameEn": "Doyun Choi",
+      "role": "PHD",
+      "researchKeywords": [
+        "Efficient learning",
+        "model compression"
+      ],
+      "bio": "My research interests include efficient learning, model compression. At HnV Lab, I explore how visual models learn from data and how their behavior can be evaluated through reproducible experiments.",
+      "preserveExisting": false,
+      "membershipStatus": "CURRENT"
+    },
+    {
+      "key": "subin-kang",
+      "nameKo": "강수빈",
+      "nameEn": "Subin Kang",
+      "role": "INTEGRATED",
+      "researchKeywords": [
+        "Self-supervised learning",
+        "transfer"
+      ],
+      "bio": "My research interests include self-supervised learning, transfer. At HnV Lab, I explore how visual models learn from data and how their behavior can be evaluated through reproducible experiments.",
+      "preserveExisting": false,
+      "membershipStatus": "CURRENT"
+    },
+    {
+      "key": "jiho-yoon",
+      "nameKo": "윤지호",
+      "nameEn": "Jiho Yoon",
+      "role": "INTEGRATED",
+      "researchKeywords": [
+        "Pose estimation",
+        "motion"
+      ],
+      "bio": "My research interests include pose estimation, motion. At HnV Lab, I explore how visual models learn from data and how their behavior can be evaluated through reproducible experiments.",
+      "preserveExisting": false,
+      "membershipStatus": "CURRENT"
+    },
+    {
+      "key": "seowoo-lim",
+      "nameKo": "임서우",
+      "nameEn": "Seowoo Lim",
+      "role": "INTEGRATED",
+      "researchKeywords": [
+        "Uncertainty",
+        "calibration"
+      ],
+      "bio": "My research interests include uncertainty, calibration. At HnV Lab, I explore how visual models learn from data and how their behavior can be evaluated through reproducible experiments.",
+      "preserveExisting": false,
+      "membershipStatus": "CURRENT"
+    },
+    {
+      "key": "hyunwoo-oh",
+      "nameKo": "오현우",
+      "nameEn": "Hyunwoo Oh",
+      "role": "INTEGRATED",
+      "researchKeywords": [
+        "Multimodal alignment",
+        "retrieval"
+      ],
+      "bio": "My research interests include multimodal alignment, retrieval. At HnV Lab, I explore how visual models learn from data and how their behavior can be evaluated through reproducible experiments.",
+      "preserveExisting": false,
+      "membershipStatus": "CURRENT"
+    },
+    {
+      "key": "seojun-lee",
+      "nameKo": "이서준",
+      "nameEn": "Seojun Lee",
+      "role": "MS",
+      "researchKeywords": [
+        "Object detection",
+        "data quality"
+      ],
+      "bio": "My research interests include object detection, data quality. At HnV Lab, I explore how visual models learn from data and how their behavior can be evaluated through reproducible experiments.",
+      "preserveExisting": false,
+      "membershipStatus": "CURRENT"
+    },
+    {
+      "key": "jian-park",
+      "nameKo": "박지안",
+      "nameEn": "Jian Park",
+      "role": "MS",
+      "researchKeywords": [
+        "Action recognition",
+        "video"
+      ],
+      "bio": "My research interests include action recognition, video. At HnV Lab, I explore how visual models learn from data and how their behavior can be evaluated through reproducible experiments.",
+      "preserveExisting": false,
+      "membershipStatus": "CURRENT"
+    },
+    {
+      "key": "yerin-kim",
+      "nameKo": "김예린",
+      "nameEn": "Yerin Kim",
+      "role": "MS",
+      "researchKeywords": [
+        "Image–text retrieval",
+        "evaluation"
+      ],
+      "bio": "My research interests include image–text retrieval, evaluation. At HnV Lab, I explore how visual models learn from data and how their behavior can be evaluated through reproducible experiments.",
+      "preserveExisting": false,
+      "membershipStatus": "CURRENT"
+    },
+    {
+      "key": "siwoo-jung",
+      "nameKo": "정시우",
+      "nameEn": "Siwoo Jung",
+      "role": "MS",
+      "researchKeywords": [
+        "Edge inference",
+        "efficient vision"
+      ],
+      "bio": "My research interests include edge inference, efficient vision. At HnV Lab, I explore how visual models learn from data and how their behavior can be evaluated through reproducible experiments.",
+      "preserveExisting": false,
+      "membershipStatus": "CURRENT"
+    },
+    {
+      "key": "chaewon-han",
+      "nameKo": "한채원",
+      "nameEn": "Chaewon Han",
+      "role": "MS",
+      "researchKeywords": [
+        "Few-shot learning",
+        "adaptation"
+      ],
+      "bio": "My research interests include few-shot learning, adaptation. At HnV Lab, I explore how visual models learn from data and how their behavior can be evaluated through reproducible experiments.",
+      "preserveExisting": false,
+      "membershipStatus": "CURRENT"
+    },
+    {
+      "key": "taehee-kim",
+      "nameKo": "김태희",
+      "nameEn": "Taehee Kim",
+      "role": "UNDERGRADUATE",
+      "researchKeywords": [
+        "Computer vision",
+        "deep learning"
+      ],
+      "bio": "My research interests include computer vision, deep learning. At HnV Lab, I explore how visual models learn from data and how their behavior can be evaluated through reproducible experiments.",
+      "preserveExisting": true,
+      "membershipStatus": "CURRENT"
+    },
+    {
+      "key": "minseo-shin",
+      "nameKo": "신민서",
+      "nameEn": "Minseo Shin",
+      "role": "UNDERGRADUATE",
+      "researchKeywords": [
+        "Visual datasets",
+        "segmentation"
+      ],
+      "bio": "My research interests include visual datasets, segmentation. At HnV Lab, I explore how visual models learn from data and how their behavior can be evaluated through reproducible experiments.",
+      "preserveExisting": false,
+      "membershipStatus": "CURRENT"
+    },
+    {
+      "key": "eunwoo-cho",
+      "nameKo": "조은우",
+      "nameEn": "Eunwoo Cho",
+      "role": "UNDERGRADUATE",
+      "researchKeywords": [
+        "Human motion",
+        "visualization"
+      ],
+      "bio": "My research interests include human motion, visualization. At HnV Lab, I explore how visual models learn from data and how their behavior can be evaluated through reproducible experiments.",
+      "preserveExisting": false,
+      "membershipStatus": "CURRENT"
+    },
+    {
+      "key": "sua-bae",
+      "nameKo": "배수아",
+      "nameEn": "Sua Bae",
+      "role": "UNDERGRADUATE",
+      "researchKeywords": [
+        "Multimodal learning",
+        "reproducibility"
+      ],
+      "bio": "My research interests include multimodal learning, reproducibility. At HnV Lab, I explore how visual models learn from data and how their behavior can be evaluated through reproducible experiments.",
+      "preserveExisting": false,
+      "membershipStatus": "CURRENT"
+    },
+    {
+      "key": "dohyun-moon",
+      "nameKo": "문도현",
+      "nameEn": "Dohyun Moon",
+      "role": "UNDERGRADUATE",
+      "researchKeywords": [
+        "Model evaluation",
+        "efficient inference"
+      ],
+      "bio": "My research interests include model evaluation, efficient inference. At HnV Lab, I explore how visual models learn from data and how their behavior can be evaluated through reproducible experiments.",
+      "preserveExisting": false,
+      "membershipStatus": "CURRENT"
+    }
+  ],
+  "news": [
+    {
+      "key": "news-01",
+      "issueMonth": "2026-09",
+      "title": "Opening Our Autumn Research Seminar",
+      "category": "EVENT",
+      "themeKey": "visual-recognition",
+      "summary": "Our autumn seminar series brings the lab together around visual learning, research questions, and reproducible experimentation.",
+      "paragraphs": [
+        "The series begins with an overview of our research themes and a discussion of how to turn broad interests into testable questions.",
+        "Each session combines a short presentation with shared reading notes and time for discussion. The emphasis is on clear explanations, thoughtful questions, and experiments that others can reproduce."
+      ]
+    },
+    {
+      "key": "news-02",
+      "issueMonth": "2026-09",
+      "title": "Reading Group: Foundations of Visual Representation Learning",
+      "category": "EVENT",
+      "themeKey": "data-centric-vision",
+      "summary": "The reading group is revisiting the objectives and evaluation methods that shape modern visual representations.",
+      "paragraphs": [
+        "We compare supervised and self-supervised approaches to learning from images, focusing on what their objectives encourage a model to retain.",
+        "Discussion connects each reading with a small, reproducible experiment. Members document assumptions, training settings, and observations to support later comparisons."
+      ]
+    },
+    {
+      "key": "news-03",
+      "issueMonth": "2026-09",
+      "title": "Building a Reproducible Experiment Workflow",
+      "category": "NOTICE",
+      "themeKey": "reliable-efficient-ai",
+      "summary": "A shared workflow helps us track datasets, training configurations, and evaluation results consistently.",
+      "paragraphs": [
+        "The lab is organizing experiment records around versioned configurations, explicit data splits, and concise result summaries.",
+        "Alongside performance metrics, records include computational requirements and known limitations. The goal is to make it easier to understand a result, repeat it, and decide what to investigate next."
+      ]
+    },
+    {
+      "key": "news-04",
+      "issueMonth": "2026-09",
+      "title": "Research Discussion: Recognizing Objects in Context",
+      "category": "RESEARCH",
+      "themeKey": "visual-recognition",
+      "summary": "Our scene understanding discussion examines how relationships and background context influence visual recognition.",
+      "paragraphs": [
+        "Object recognition depends on more than isolated appearance. We consider how context can help interpretation and when it introduces misleading shortcuts.",
+        "The discussion outlines controlled comparisons across backgrounds and viewpoints, with qualitative error analysis alongside standard detection and segmentation metrics."
+      ]
+    },
+    {
+      "key": "news-05",
+      "issueMonth": "2026-10",
+      "title": "Exploring Human Motion in Video",
+      "category": "RESEARCH",
+      "themeKey": "human-centered-vision",
+      "summary": "Members are examining temporal representations for human activity and interaction understanding.",
+      "paragraphs": [
+        "Video offers evidence about how actions unfold over time. Our discussion compares frame-based features with representations that capture motion and temporal context.",
+        "We focus on task definitions, variation across environments, and responsible data handling. These considerations guide the selection of examples and the interpretation of model errors."
+      ]
+    },
+    {
+      "key": "news-06",
+      "issueMonth": "2026-10",
+      "title": "Seminar: Connecting Images and Language",
+      "category": "EVENT",
+      "themeKey": "multimodal-learning",
+      "summary": "A lab seminar explores the relationship between visual evidence and language-based descriptions.",
+      "paragraphs": [
+        "The seminar introduces image–text alignment and considers how multimodal models connect visual patterns with language.",
+        "Discussion centers on grounding, ambiguous scenes, and evaluation questions. We ask whether a model is using relevant visual evidence and how that behavior can be tested."
+      ]
+    },
+    {
+      "key": "news-07",
+      "issueMonth": "2026-10",
+      "title": "A Closer Look at Dataset Quality",
+      "category": "RESEARCH",
+      "themeKey": "data-centric-vision",
+      "summary": "Our data review looks at annotation consistency, split design, and the information carried by difficult examples.",
+      "paragraphs": [
+        "Reliable experiments begin with a clear understanding of the data. Members examine class balance, annotation ambiguity, and potential overlap between training and evaluation sets.",
+        "The review emphasizes documenting decisions and preserving difficult cases for analysis. Better data records make comparisons more meaningful and reveal opportunities beyond changing a model architecture."
+      ]
+    },
+    {
+      "key": "news-08",
+      "issueMonth": "2026-10",
+      "title": "Sharing Research Through Clear Visualizations",
+      "category": "NOTICE",
+      "themeKey": "visual-recognition",
+      "summary": "The lab is exchanging approaches to figures that explain model behavior and experimental comparisons.",
+      "paragraphs": [
+        "Research figures should make the underlying question easier to understand. This session considers visual summaries of datasets, predictions, and recurring failure cases.",
+        "Members discuss consistent color use, readable labels, and the difference between a useful illustration and evidence for a claim. These principles inform our shared presentation workflow."
+      ]
+    },
+    {
+      "key": "news-09",
+      "issueMonth": "2026-11",
+      "title": "Evaluating Visual Models Beyond a Single Score",
+      "category": "RESEARCH",
+      "themeKey": "reliable-efficient-ai",
+      "summary": "Our evaluation discussion brings robustness, calibration, and efficiency into the same conversation.",
+      "paragraphs": [
+        "A single accuracy figure does not capture every aspect of model behavior. We examine performance across subsets, sensitivity to distribution changes, and the meaning of confidence estimates.",
+        "We also consider inference latency and memory requirements. Looking at these measures together helps us formulate more useful comparisons and identify trade-offs."
+      ]
+    },
+    {
+      "key": "news-10",
+      "issueMonth": "2026-11",
+      "title": "Reading Group: Learning with Limited Labels",
+      "category": "EVENT",
+      "themeKey": "data-centric-vision",
+      "summary": "Members are comparing strategies for adapting visual representations when annotated examples are scarce.",
+      "paragraphs": [
+        "The reading group explores few-shot adaptation and the use of pretraining when labels are limited.",
+        "Our discussion separates the effects of data selection, initialization, and evaluation protocol. Small experiments and shared notes help clarify which assumptions matter most."
+      ]
+    },
+    {
+      "key": "news-11",
+      "issueMonth": "2026-11",
+      "title": "Research Exchange: From Pose to Activity",
+      "category": "EVENT",
+      "themeKey": "human-centered-vision",
+      "summary": "A cross-theme discussion links pose representations with the temporal context needed to interpret activity.",
+      "paragraphs": [
+        "Pose provides a compact description of body configuration, while activity understanding requires reasoning about change and context.",
+        "Members compare how each representation handles ambiguity, occlusion, and variation across people. The exchange identifies shared evaluation questions between human-centered vision and scene understanding."
+      ]
+    },
+    {
+      "key": "news-12",
+      "issueMonth": "2026-11",
+      "title": "Making Inference Efficiency Measurable",
+      "category": "RESEARCH",
+      "themeKey": "reliable-efficient-ai",
+      "summary": "Our model profiling discussion examines practical ways to report latency and memory use alongside accuracy.",
+      "paragraphs": [
+        "Efficiency comparisons depend on hardware, batch size, input resolution, and measurement procedure. The lab is reviewing these factors to improve how we record inference results.",
+        "Members outline a consistent profiling checklist and discuss which measurements are relevant to different deployment settings. Clear reporting supports useful comparisons without hiding trade-offs."
+      ]
+    },
+    {
+      "key": "news-13",
+      "issueMonth": "2026-12",
+      "title": "December Research Roundtable",
+      "category": "NOTICE",
+      "themeKey": "multimodal-learning",
+      "summary": "The December roundtable brings together current questions across the lab’s five research themes.",
+      "paragraphs": [
+        "Members share short research updates, unresolved questions, and observations from recent reading and experiments.",
+        "The roundtable emphasizes connections between themes: data quality and robustness, language and visual grounding, and temporal reasoning in human-centered tasks. Shared notes capture directions for follow-up discussion."
+      ]
+    },
+    {
+      "key": "news-14",
+      "issueMonth": "2026-12",
+      "title": "Visual Grounding and Ambiguous Descriptions",
+      "category": "RESEARCH",
+      "themeKey": "multimodal-learning",
+      "summary": "Our multimodal discussion asks how models connect a description with the right visual evidence.",
+      "paragraphs": [
+        "An image can support several plausible descriptions, and a sentence can refer to more than one region. We examine what these ambiguities mean for visual grounding.",
+        "Members consider examples, task definitions, and targeted evaluation. The goal is to distinguish useful cross-modal reasoning from reliance on familiar words or scene patterns."
+      ]
+    },
+    {
+      "key": "news-15",
+      "issueMonth": "2026-12",
+      "title": "Year-End Research Notes and Next Questions",
+      "category": "NOTICE",
+      "themeKey": "data-centric-vision",
+      "summary": "We are organizing research notes around the questions that will guide the next stage of work.",
+      "paragraphs": [
+        "The lab is collecting reading notes, experiment records, and open questions from the autumn term into a shared research overview.",
+        "Rather than reducing progress to a single metric, the overview records what we understand more clearly and what remains uncertain. It provides a starting point for the next cycle of discussions and experiments."
+      ]
+    }
+  ]
+}

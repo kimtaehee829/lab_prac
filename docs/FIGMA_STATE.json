@@ -2,8 +2,8 @@
   "runId": "hnv-wireframes-20261217",
   "fileKey": "4ERukp34Fii6MuE5xIDAxg",
   "fileUrl": "https://www.figma.com/design/4ERukp34Fii6MuE5xIDAxg",
-  "sessionId": "b2d34314-7c50-4181-9ea3-b40fe84b61d6",
-  "status": "wireframes-created-and-reviewed",
+  "sessionId": "697c8cd3-a1f1-4a16-a655-73f691b34339",
+  "status": "content-and-imagery-updated-default-wireframe-profiles",
   "pages": {
     "brief": "0:1",
     "components": "3:2",
@@ -49,17 +49,18 @@
     "structural-and-visual-review",
     "saved-file-version"
   ],
-  "appCoding": "on-hold",
-  "updatedAt": "2026-12-17",
+  "appCoding": "implemented-and-deployed",
+  "updatedAt": "2026-12-18",
   "version": {
-    "title": "HnV wireframes v1 — designer handoff",
-    "id": "2433946963475637966"
+    "title": "HnV imagery complete — default wireframe profiles",
+    "id": "2434116846642408356"
   },
   "localComponents": {
     "newsCard": "4:341",
     "memberCard": "4:347",
     "statusSet": "4:367",
-    "specimenSheet": "4:368"
+    "specimenSheet": "4:368",
+    "defaultProfile": "33:37"
   },
   "frames": {
     "brief": "11:2",
@@ -98,7 +99,8 @@
       "8:273",
       "8:280",
       "10:106"
-    ]
+    ],
+    "memberOrdering": "6:802"
   },
   "counts": {
     "publicDesktop": 7,
@@ -106,9 +108,39 @@
     "mobile": 7,
     "totalScreens": 28,
     "deleteDialogs": 1,
-    "verifiedPrototypeConnections": 178
+    "lastVerifiedPrototypeConnectionsPriorRefresh": 178
   },
   "qa": {
+    "updatedAt": "2026-12-18",
+    "publicFonts": [
+      "DM Sans"
+    ],
+    "desktopPeopleCards": 20,
+    "mobilePeopleCards": 20,
+    "desktopResearchImages": 5,
+    "mobileResearchImages": 5,
+    "editableLayers": true,
+    "fullUiRasterImported": false,
+    "visualReview": "Home and CMS news editor inspected; unbound library slot text and editor width corrected and rechecked.",
+    "imageryPending": 0,
+    "prototypeRewired": false,
+    "websiteMemberPhotos": 20,
+    "websiteNewsCovers": 15,
+    "websiteImagesResponding": 41,
+    "wireframeProfilePolicy": "all-default",
+    "desktopDefaultPortraits": 20,
+    "mobileDefaultPortraits": 20,
+    "rasterPortraitFills": 0
+  },
+  "limitations": [
+    "Static wireframes; new member cards and ordering rows were not fully rewired for native prototype interactions.",
+    "Names except Taehee Kim and news content are user-requested illustrative editorial data, not verified actual members or achievements.",
+    "Figma sharing permissions remain unchanged.",
+    "Figma intentionally uses default portraits for every person, even though the website uses supplied/sourced photos."
+  ],
+  "githubUpload": "feat/lab-content-refresh",
+  "vercelDeployment": "https://hnv-lab-prac.vercel.app",
+  "initialQa": {
     "public": {
       "page": "02 Public Desktop",
       "frameCount": 7,
@@ -179,13 +211,5 @@
     },
     "visualReview": "Representative desktop and mobile screens checked; responsive card caption wrapping fixed.",
     "rasterScreenshotsUsedAsDesign": false
-  },
-  "limitations": [
-    "Static navigation prototype; no backend, authentication, persistence or working form inputs.",
-    "Not all error states or desktop screens have separate mobile variants.",
-    "Photos, names and news are placeholders; Google Scholar uses temporary GS text.",
-    "Initial admin ID is a proposal. Sharing permissions remain unchanged."
-  ],
-  "githubUpload": "not-performed",
-  "vercelDeployment": "not-performed"
+  }
 }
