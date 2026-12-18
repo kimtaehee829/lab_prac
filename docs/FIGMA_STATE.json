@@ -3,7 +3,7 @@
   "fileKey": "4ERukp34Fii6MuE5xIDAxg",
   "fileUrl": "https://www.figma.com/design/4ERukp34Fii6MuE5xIDAxg",
   "sessionId": "697c8cd3-a1f1-4a16-a655-73f691b34339",
-  "status": "content-refreshed-imagery-partial",
+  "status": "content-and-imagery-updated-default-wireframe-profiles",
   "pages": {
     "brief": "0:1",
     "components": "3:2",
@@ -52,14 +52,15 @@
   "appCoding": "implemented-and-deployed",
   "updatedAt": "2026-12-18",
   "version": {
-    "title": "HnV website content refresh — 20 people, 5 research themes, 15 news items",
-    "id": "2434116798843171617"
+    "title": "HnV imagery complete — default wireframe profiles",
+    "id": "2434116846642408356"
   },
   "localComponents": {
     "newsCard": "4:341",
     "memberCard": "4:347",
     "statusSet": "4:367",
-    "specimenSheet": "4:368"
+    "specimenSheet": "4:368",
+    "defaultProfile": "33:37"
   },
   "frames": {
     "brief": "11:2",
@@ -121,14 +122,21 @@
     "editableLayers": true,
     "fullUiRasterImported": false,
     "visualReview": "Home and CMS news editor inspected; unbound library slot text and editor width corrected and rechecked.",
-    "imageryPending": 27,
-    "prototypeRewired": false
+    "imageryPending": 0,
+    "prototypeRewired": false,
+    "websiteMemberPhotos": 20,
+    "websiteNewsCovers": 15,
+    "websiteImagesResponding": 41,
+    "wireframeProfilePolicy": "all-default",
+    "desktopDefaultPortraits": 20,
+    "mobileDefaultPortraits": 20,
+    "rasterPortraitFills": 0
   },
   "limitations": [
     "Static wireframes; new member cards and ordering rows were not fully rewired for native prototype interactions.",
-    "20 portraits and 7 news covers remain pending Antigravity quota recovery; imagery is not complete.",
     "Names except Taehee Kim and news content are user-requested illustrative editorial data, not verified actual members or achievements.",
-    "Figma sharing permissions remain unchanged."
+    "Figma sharing permissions remain unchanged.",
+    "Figma intentionally uses default portraits for every person, even though the website uses supplied/sourced photos."
   ],
   "githubUpload": "feat/lab-content-refresh",
   "vercelDeployment": "https://hnv-lab-prac.vercel.app",

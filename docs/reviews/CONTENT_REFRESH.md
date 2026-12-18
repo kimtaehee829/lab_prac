@@ -1,3 +1,5 @@
+> 최신: 추가 이미지 적용과 Figma 기본 프로필 설정을 완료했습니다. [CONTENT_IMAGE_COMPLETION.md](CONTENT_IMAGE_COMPLETION.md)를 확인합니다. 아래 이미지 미완료 기록은 적용 전 시점의 이력입니다.
+
 # HnV 콘텐츠 개편 — 2026-12-18
 
 ## 완료한 웹사이트 변경
