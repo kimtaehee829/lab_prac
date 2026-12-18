@@ -31,7 +31,7 @@ $publicUrl = ''
 while ((Get-Date) -lt $deadline) {
   if ($tunnel.HasExited) { throw "Tunnel stopped; inspect $tunnelLog" }
   if (Test-Path -LiteralPath $tunnelLog) {
-    $publicUrl = [regex]::Match([IO.File]::ReadAllText($tunnelLog), 'https://[a-z0-9-]+\.trycloudflare\.com').Value
+    $publicUrl = [regex]::Match((Get-Content -LiteralPath $tunnelLog -Raw), 'https://[a-z0-9-]+\.trycloudflare\.com').Value
     if ($publicUrl) { break }
   }
   Start-Sleep -Milliseconds 500
