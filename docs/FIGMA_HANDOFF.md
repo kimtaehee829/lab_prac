@@ -1,3 +1,5 @@
+> 최신 갱신 (2026-12-18): 공개 영어 문구, 구성원 20명(6개 역할), 연구 5개, 월별 뉴스 15개와 현재 편집기 구조를 반영했습니다. 이미지 관리 화면은 연구원 순서 변경(6:802)으로 교체했습니다. 새 프로필 20개·뉴스 이미지 7개는 Antigravity 생성 한도로 미완료이며, 새 카드의 프로토타입 링크 전체를 재연결하지 않았습니다. 세부 내용은 [콘텐츠 개편 기록](reviews/CONTENT_REFRESH.md)을 확인합니다. 이전 제작일·보류 상태·검증 수치보다 이 기록이 우선합니다.
+
 # HnV 와이어프레임 전달
 
 제작일: 2026-12-17 · 편집 가능한 회색조 초안 · 이후 사용자 승인으로 앱 개발 시작
@@ -22,7 +24,7 @@
 | 공개 PC | [메인](https://www.figma.com/design/4ERukp34Fii6MuE5xIDAxg?node-id=5-2), [뉴스 목록](https://www.figma.com/design/4ERukp34Fii6MuE5xIDAxg?node-id=5-187), [People](https://www.figma.com/design/4ERukp34Fii6MuE5xIDAxg?node-id=5-267), [연구 테마](https://www.figma.com/design/4ERukp34Fii6MuE5xIDAxg?node-id=5-396) |
 | 관리자 인증 | [로그인](https://www.figma.com/design/4ERukp34Fii6MuE5xIDAxg?node-id=6-2), [필수 비밀번호 변경](https://www.figma.com/design/4ERukp34Fii6MuE5xIDAxg?node-id=6-28), [재로그인](https://www.figma.com/design/4ERukp34Fii6MuE5xIDAxg?node-id=6-58) |
 | 콘텐츠 관리 | [관리자 홈](https://www.figma.com/design/4ERukp34Fii6MuE5xIDAxg?node-id=6-82), [뉴스 관리](https://www.figma.com/design/4ERukp34Fii6MuE5xIDAxg?node-id=6-251), [숨김 글 편집](https://www.figma.com/design/4ERukp34Fii6MuE5xIDAxg?node-id=9-397), [연구원 편집](https://www.figma.com/design/4ERukp34Fii6MuE5xIDAxg?node-id=6-448) |
-| 메인·이미지 관리 | [메인 편집](https://www.figma.com/design/4ERukp34Fii6MuE5xIDAxg?node-id=6-734), [메인 미리보기](https://www.figma.com/design/4ERukp34Fii6MuE5xIDAxg?node-id=9-470), [이미지 관리](https://www.figma.com/design/4ERukp34Fii6MuE5xIDAxg?node-id=6-802) |
+| 메인·이미지 관리 | [메인 편집](https://www.figma.com/design/4ERukp34Fii6MuE5xIDAxg?node-id=6-734), [메인 미리보기](https://www.figma.com/design/4ERukp34Fii6MuE5xIDAxg?node-id=9-470), [연구원 순서 변경](https://www.figma.com/design/4ERukp34Fii6MuE5xIDAxg?node-id=6-802) |
 | 모바일 | [메인](https://www.figma.com/design/4ERukp34Fii6MuE5xIDAxg?node-id=8-2), [People](https://www.figma.com/design/4ERukp34Fii6MuE5xIDAxg?node-id=8-162), [관리자 뉴스 편집](https://www.figma.com/design/4ERukp34Fii6MuE5xIDAxg?node-id=8-217) |
 
 ## 디자이너 수정 방법
