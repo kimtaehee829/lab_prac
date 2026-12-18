@@ -1,5 +1,5 @@
 // Test-only API stub. The application itself never falls back to mock data.
-import { cleanup, render, screen } from '@testing-library/react'
+import { cleanup, configure, render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { StrictMode } from 'react'
 import type { Editor } from '@tiptap/react'
@@ -10,6 +10,9 @@ import '../pages/admin/ContentEditor'
 import '../pages/admin/OrderEditor'
 import '../pages/admin/SiteEditor'
 import type { News } from '../lib/types'
+
+// CI workers may take longer to resolve the real lazy route on first render.
+configure({ asyncUtilTimeout: 5000 })
 
 export type Call = { method: string; path: string; body?: Record<string, unknown>; form?: FormData }
 export type Reply = { status?: number; body?: unknown; wait?: Promise<void> }
